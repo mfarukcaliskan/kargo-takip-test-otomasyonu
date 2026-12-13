@@ -79,7 +79,12 @@ public class WebSunucu {
 
     /** 0 verilirse boş bir port seçilir. Gerçek portu döndürür. */
     public int baslat(int port) throws IOException {
-        sunucu = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
+        return baslat("127.0.0.1", port);
+    }
+
+    /** Belirtilen adrese bağlanır (konteynerde dışarıdan erişim için "0.0.0.0"). */
+    public int baslat(String adres, int port) throws IOException {
+        sunucu = HttpServer.create(new InetSocketAddress(adres, port), 0);
         sunucu.createContext("/", this::isle);
         sunucu.setExecutor(Executors.newFixedThreadPool(8));
         sunucu.start();
