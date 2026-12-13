@@ -6,3 +6,4 @@ fisler/
 *.log
 .idea/
 *.iml
+.claude/
