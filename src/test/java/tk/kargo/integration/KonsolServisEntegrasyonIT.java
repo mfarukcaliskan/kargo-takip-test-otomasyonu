@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import tk.kargo.Alici;
 import tk.kargo.GonderiDurumu;
@@ -400,9 +399,6 @@ class KonsolServisEntegrasyonIT {
     }
 
     @Test
-    @Disabled("BUG: HesapServisi.girisYap/kullaniciOlustur String.toLowerCase() kullaniyor (Locale.ROOT degil); "
-        + "tr-TR JVM'de 'YENI1' -> 'yenı1' olur ve buyuk harfli giris basarisiz olur. "
-        + "Duzeltilince @Disabled kaldirilmali.")
     void kullaniciAdiLocaleBagimsizBuyukKucukHarfeDuyarsizdir() {
         Hesap yeni = hesaplar.kullaniciOlustur(admin, "ISIK_1", "parola", "Işık Kaya", "05000000021", HesapRolu.MUSTERI);
         assertThat(yeni.getKullaniciAdi()).isEqualTo("isik_1");

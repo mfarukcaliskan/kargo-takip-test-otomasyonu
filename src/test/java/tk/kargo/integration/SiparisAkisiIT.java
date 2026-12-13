@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import tk.kargo.Hesap;
 import tk.kargo.HesapRolu;
@@ -62,9 +61,6 @@ class SiparisAkisiIT {
     }
 
     @Test
-    @Disabled("BUG: ondalikli agirlik toplami 3.0000000000000004 oldugu icin 3 kg tam sinirinda "
-        + "kargo ucreti 95 yerine 110 TL hesaplaniyor (Sepet.getAgirlikKg double toplami). "
-        + "Duzeltilince @Disabled kaldirilmali.")
     void tamUcKilogramSepetiIcinKargoUcreti95Tl() throws Exception {
         Istemci taha = ortam.taha();
         taha.post("/api/sepet", "urunId", "2", "adet", "3");   // 2.4 kg

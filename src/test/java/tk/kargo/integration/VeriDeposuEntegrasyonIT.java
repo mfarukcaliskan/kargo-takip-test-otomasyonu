@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.Random;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tk.kargo.Hesap;
@@ -163,10 +162,6 @@ class VeriDeposuEntegrasyonIT {
     }
 
     @Test
-    @Disabled("BUG: VeriDeposu.yukle() bozuk baslikta ObjectInputStream yapicisi hata verince altindaki "
-        + "Files.newInputStream akisini kapatmiyor (try-with-resources yalnizca yapici basarili olursa kapatir); "
-        + "Windows'ta acik tutamac yuzunden sonraki kaydet() AccessDeniedException ile basarisiz oluyor. "
-        + "Duzeltilince @Disabled kaldirilmali.")
     void bozukDosyaSonradanSaglamKayitlaOnarilabilir() throws Exception {
         Path dosya = klasor.resolve("onar.dat");
         Files.writeString(dosya, "çöp içerik");
