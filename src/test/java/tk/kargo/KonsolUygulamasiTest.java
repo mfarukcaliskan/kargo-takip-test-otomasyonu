@@ -42,6 +42,33 @@ class KonsolUygulamasiTest {
         assertEquals(3, sistem.kargolariGetir().size());
     }
 
+    @Test
+    void cikisSecenegiVedaMesajiYazar() {
+        String cikti = calistir(new KargoSistemi(), "0\n");
+        assertTrue(cikti.contains("Görüşmek üzere."));
+    }
+
+    @Test
+    void gecersizAnaMenuSecimiUyariVerirVeMenuyeDoner() {
+        String cikti = calistir(new KargoSistemi(), "9\nabc\n0\n");
+        assertEquals(2, cikti.split("Geçerli bir seçenek girin\\.", -1).length - 1);
+        assertTrue(cikti.contains("Görüşmek üzere."));
+    }
+
+    @Test
+    void hataliParolaMesajiGosterilirVeGirisTekrarIstenir() {
+        String cikti = calistir(new KargoSistemi(), "1\ntaha\nyanlis\n0\n0\n");
+        assertTrue(cikti.contains("Kullanıcı adı veya parola hatalı. Tekrar deneyin."));
+        assertFalse(cikti.contains("Şifre doğru"));
+    }
+
+    @Test
+    void girisEkranindaSifirGirilinceAnaMenuyeDonulur() {
+        String cikti = calistir(new KargoSistemi(), "1\n0\n0\n");
+        assertTrue(cikti.contains("HESAP GİRİŞİ"));
+        assertTrue(cikti.contains("Görüşmek üzere."));
+    }
+
     private String calistir(KargoSistemi sistem, String giris) {
         InputStream eskiGiris = System.in;
         PrintStream eskiCikis = System.out;
