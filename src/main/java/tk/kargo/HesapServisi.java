@@ -16,7 +16,7 @@ public class HesapServisi implements java.io.Serializable {
     }
 
     public Hesap girisYap(String kullaniciAdi, String parola) {
-        Hesap hesap = hesaplar.get(kullaniciAdi == null ? "" : kullaniciAdi.trim().toLowerCase());
+        Hesap hesap = hesaplar.get(kullaniciAdi == null ? "" : kullaniciAdi.trim().toLowerCase(java.util.Locale.ROOT));
         if (hesap == null || !hesap.parolaDogruMu(parola == null ? "" : parola)) {
             throw new IllegalArgumentException("Kullanıcı adı veya parola hatalı.");
         }
@@ -26,7 +26,7 @@ public class HesapServisi implements java.io.Serializable {
     public Hesap kullaniciOlustur(Hesap yonetici, String kullaniciAdi, String parola,
                                   String ad, String telefon, HesapRolu rol) {
         yoneticiKontrol(yonetici);
-        String yeniAd = kullaniciAdi == null ? "" : kullaniciAdi.trim().toLowerCase();
+        String yeniAd = kullaniciAdi == null ? "" : kullaniciAdi.trim().toLowerCase(java.util.Locale.ROOT);
         String yeniTelefon = telefon == null ? "" : telefon.trim();
         if (!yeniAd.matches("[a-z0-9_]{3,20}")) {
             throw new IllegalArgumentException("Kullanıcı adı 3-20 karakter olmalı; küçük harf, rakam ve _ kullanılabilir.");
@@ -58,7 +58,7 @@ public class HesapServisi implements java.io.Serializable {
     }
 
     Hesap musteriBul(String kullaniciAdi) {
-        Hesap hesap = hesaplar.get(kullaniciAdi == null ? "" : kullaniciAdi.trim().toLowerCase());
+        Hesap hesap = hesaplar.get(kullaniciAdi == null ? "" : kullaniciAdi.trim().toLowerCase(java.util.Locale.ROOT));
         if (hesap == null || hesap.getRol() != HesapRolu.MUSTERI) {
             throw new IllegalArgumentException("Alıcı müşteri hesabı bulunamadı.");
         }

@@ -333,13 +333,13 @@ public class WebSunucu {
 
     private Yanit siparisKabul(Istek i) {
         Hesap h = gorevliHesabi(i);
-        Kargo k = sistem.siparisKabulEt(gorevli(h), i.yol.group(1).toUpperCase());
+        Kargo k = sistem.siparisKabulEt(gorevli(h), i.yol.group(1).toUpperCase(java.util.Locale.ROOT));
         return new Yanit(200, kargoOzeti(k));
     }
 
     private Yanit siparisRed(Istek i) {
         Hesap h = gorevliHesabi(i);
-        sistem.siparisReddet(gorevli(h), i.yol.group(1).toUpperCase());
+        sistem.siparisReddet(gorevli(h), i.yol.group(1).toUpperCase(java.util.Locale.ROOT));
         return new Yanit(200, Map.of("durum", "reddedildi"));
     }
 
@@ -352,7 +352,7 @@ public class WebSunucu {
 
     private Yanit kargoIlerlet(Istek i) {
         Hesap h = gorevliHesabi(i);
-        String no = i.yol.group(1).toUpperCase();
+        String no = i.yol.group(1).toUpperCase(java.util.Locale.ROOT);
         String kod = i.p("teslimKodu");
         sistem.kargoIlerlet(gorevli(h), no, kod.isEmpty() ? null : kod, i.p("teslimAlan"));
         return new Yanit(200, kargoOzeti(sistem.kargoBul(no)));
@@ -360,7 +360,7 @@ public class WebSunucu {
 
     private Yanit teslimEdilemedi(Istek i) {
         Hesap h = gorevliHesabi(i);
-        String no = i.yol.group(1).toUpperCase();
+        String no = i.yol.group(1).toUpperCase(java.util.Locale.ROOT);
         sistem.teslimEdilemedi(gorevli(h), no, i.p("neden"));
         return new Yanit(200, kargoOzeti(sistem.kargoBul(no)));
     }

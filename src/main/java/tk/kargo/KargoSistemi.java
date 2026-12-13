@@ -248,7 +248,7 @@ public class KargoSistemi implements KargoIslemleri, java.io.Serializable {
     }
 
     private IadeTalebi iadeBul(String numara) {
-        IadeTalebi talep = iadeler.get(numara == null ? "" : numara.trim().toUpperCase());
+        IadeTalebi talep = iadeler.get(numara == null ? "" : numara.trim().toUpperCase(java.util.Locale.ROOT));
         if (talep == null) throw new IllegalArgumentException("İade talebi bulunamadı.");
         return talep;
     }
@@ -272,8 +272,8 @@ public class KargoSistemi implements KargoIslemleri, java.io.Serializable {
     }
 
     public List<Urun> urunAra(String arama) {
-        String metin = arama == null ? "" : arama.trim().toLowerCase();
-        return urunler.stream().filter(urun -> urun.getAd().toLowerCase().contains(metin)).toList();
+        String metin = arama == null ? "" : arama.trim().toLowerCase(java.util.Locale.ROOT);
+        return urunler.stream().filter(urun -> urun.getAd().toLowerCase(java.util.Locale.ROOT).contains(metin)).toList();
     }
 
     public GonderiTalebi gonderiTalebiOlustur(Hesap gonderici, Hesap alici, Urun urun,
@@ -360,7 +360,7 @@ public class KargoSistemi implements KargoIslemleri, java.io.Serializable {
     }
 
     private GonderiTalebi gonderiBul(String numara) {
-        GonderiTalebi talep = gonderiler.get(numara == null ? "" : numara.trim().toUpperCase());
+        GonderiTalebi talep = gonderiler.get(numara == null ? "" : numara.trim().toUpperCase(java.util.Locale.ROOT));
         if (talep == null) throw new IllegalArgumentException("Gönderi talebi bulunamadı.");
         return talep;
     }
@@ -390,7 +390,7 @@ public class KargoSistemi implements KargoIslemleri, java.io.Serializable {
     }
 
     Kargo kargoBul(String takipNumarasi) {
-        Kargo kargo = kargolar.get(takipNumarasi == null ? "" : takipNumarasi.trim().toUpperCase());
+        Kargo kargo = kargolar.get(takipNumarasi == null ? "" : takipNumarasi.trim().toUpperCase(java.util.Locale.ROOT));
         if (kargo == null) {
             throw new IllegalArgumentException("Takip numarası bulunamadı.");
         }

@@ -19,7 +19,8 @@ public class VeriDeposu {
 
     public UygulamaVerisi yukle() throws IOException {
         if (!Files.exists(dosya)) return new UygulamaVerisi(new KargoSistemi(), new HesapServisi());
-        try (ObjectInputStream giris = new ObjectInputStream(Files.newInputStream(dosya))) {
+        try (java.io.InputStream akis = Files.newInputStream(dosya);
+             ObjectInputStream giris = new ObjectInputStream(akis)) {
             Object kayit = giris.readObject();
             if (kayit instanceof UygulamaVerisi veri) return veri;
             throw new IOException("Kayıt dosyasının biçimi geçersiz.");
