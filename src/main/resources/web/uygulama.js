@@ -192,6 +192,7 @@ $('takipFormu').addEventListener('submit', (e) => {
   islem(async () => {
     $('takipSonuc').hidden = true;
     const no = $('takipNo').value.trim().replace(/^takip\//i, '');
+    if (!no) throw new Error('Takip numarasını girin (örn. TK-1001).');
     const t = await api(`/api/takip/${encodeURIComponent(no)}?kod=${encodeURIComponent($('takipKod').value)}`);
     $('takipDurum').textContent = t.takipNumarasi + ' — ' + t.durumBasligi;
     $('takipGonderici').textContent = t.gonderici;
