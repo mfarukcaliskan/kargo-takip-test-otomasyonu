@@ -1,0 +1,208 @@
+name: CI/CD
+
+# Code Commit -> Unit Test -> Integration Test -> E2E Test -> AI Agent Test -> Deploy
+# Her asama bir oncekine `needs` ile baglidir: herhangi biri basarisiz olursa sonrakiler calismaz
+# ve deploy edilmez. Pull request'te deploy haric tum asamalar kosar.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  unit-test:
+    name: 1 - Unit Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Birim testleri
+        run: mvn -B test
+      - name: Surefire raporlarini yukle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: target/surefire-reports
+          if-no-files-found: ignore
+
+  integration-test:
+    name: 2 - Integration Test
+    needs: unit-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Entegrasyon testleri
+        run: mvn -B verify -Pintegration
+      - name: Failsafe raporlarini yukle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-test-reports
+          path: |
+            target/failsafe-reports
+            target/surefire-reports
+          if-no-files-found: ignore
+
+  e2e-test:
+    name: 3 - E2E Test
+    needs: integration-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      # ubuntu-latest imajinda Google Chrome ve ChromeDriver hazir gelir; Selenium Manager gerekirse tamamlar.
+      - name: Chrome surumu
+        run: google-chrome --version
+      - name: E2E testleri (tarayici)
+        run: mvn -B verify -Pe2e
+        env:
+          CI: 'true'
+      - name: Failsafe raporlarini ve ekran goruntulerini yukle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-test-reports
+          path: |
+            target/failsafe-reports
+            target/surefire-reports
+            target/screenshots
+          if-no-files-found: ignore
+
+  ai-agent-test:
+    name: 4 - AI Agent Test
+    needs: e2e-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      # LLM ayarlari opsiyoneldir. Tanimli degilse (veya fork PR'larinda secret gelmezse) ajan
+      # CEVRIMDISI modda calisir ve raporda bunu acikca belirtir.
+      - name: AI Agent testleri
+        run: mvn -B verify -Pai-agent
+        env:
+          AI_BASE_URL: ${{ vars.AI_BASE_URL }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
+      - name: Ajan raporunu ozete ekle
+        if: always()
+        run: |
+          if [ -f target/ai-agent-report.md ]; then
+            cat target/ai-agent-report.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "AI Agent raporu uretilmedi (ajan baslamadan hata verdi)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: AI Agent raporunu ve test raporlarini yukle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-agent-report
+          path: |
+            target/ai-agent-report.md
+            target/ai-agent-report.json
+            target/failsafe-reports
+          if-no-files-found: ignore
+
+  deploy:
+    name: 5 - Deploy
+    needs: ai-agent-test
+    # Yalnizca main'e push'ta; pull request ve diger dallarda calismaz.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    env:
+      REGISTRY: ghcr.io
+      RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Paket olustur
+        run: mvn -B -DskipTests package
+      - name: Imaj adini hazirla (ghcr.io kucuk harf ister)
+        id: img
+        run: |
+          echo "name=${REGISTRY}/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - name: GitHub Container Registry girisi
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Docker imajini derle ve ghcr.io'ya gonder
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ steps.img.outputs.name }}:${{ github.sha }}
+            ${{ steps.img.outputs.name }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      # Dagitim dogrulamasi: yayinlanan imaji registry'den cekip calistir ve saglik ucunu kontrol et.
+      - name: Dagitim dogrulamasi (imaji calistir, /api/saglik)
+        env:
+          IMAGE: ${{ steps.img.outputs.name }}:${{ github.sha }}
+        run: |
+          docker pull "$IMAGE"
+          docker run -d --name tk-kargo-dogrulama -p 8080:8080 "$IMAGE"
+          ok=0
+          for i in $(seq 1 30); do
+            if body=$(curl -fsS http://127.0.0.1:8080/api/saglik); then
+              echo "Saglik yaniti: $body"
+              echo "$body" | grep -q '"durum":"UP"' && ok=1 && break
+            fi
+            sleep 2
+          done
+          if [ "$ok" != "1" ]; then
+            echo "::error::Dagitim dogrulamasi basarisiz: /api/saglik UP donmedi"
+            docker logs tk-kargo-dogrulama || true
+            docker rm -f tk-kargo-dogrulama || true
+            exit 1
+          fi
+          docker rm -f tk-kargo-dogrulama
+      - name: Render dagitimini tetikle (opsiyonel)
+        if: ${{ env.RENDER_DEPLOY_HOOK != '' }}
+        run: curl -fsS -X POST "$RENDER_DEPLOY_HOOK"
+      - name: Dagitim ozeti
+        run: |
+          {
+            echo "### Deploy"
+            echo "- Imaj: \`${{ steps.img.outputs.name }}:${{ github.sha }}\` (ayrica \`latest\`)"
+            echo "- Dagitim dogrulamasi: /api/saglik UP"
+            if [ -n "$RENDER_DEPLOY_HOOK" ]; then echo "- Render deploy hook tetiklendi"; fi
+          } >> "$GITHUB_STEP_SUMMARY"

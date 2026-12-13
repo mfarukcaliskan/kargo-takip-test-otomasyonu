@@ -13,7 +13,7 @@ Bu proje Nesneye Yönelik Programlama Laboratuvarı için Taha Göktuğ Karaca v
 - Kargo fişi, bildirimler, teslimat tercihi, başarısız teslimat ve şubeden teslim alma.
 - Yerel kayıt dosyasıyla konsol verilerinin korunması ve önemli akışlar için JUnit testleri.
 
-Kaynak kod `src/`, testler `test/`, UML diyagramları `UML.md`, `UML.svg` ve `UML.png` içindedir. Ödevin bilgilendirme ve grup formları kök dizindedir.
+Kaynak kod `src/main/java/tk/kargo/`, testler `src/test/java/tk/kargo/`, UML diyagramları `docs/UML.md`, `docs/UML.svg` ve `docs/UML.png` içindedir. Ödevin bilgilendirme ve grup formları `docs/` klasöründedir.
 
 ## Çalıştırma
 
@@ -21,14 +21,14 @@ Proje klasöründe:
 
 ```bash
 mkdir -p out
-javac -encoding UTF-8 -d out src/*.java
-java -cp out Main
+javac -encoding UTF-8 -d out src/main/java/tk/kargo/*.java
+java -cp out tk.kargo.Main
 ```
 
 Konsol sürümü için:
 
 ```bash
-java -cp out KonsolMain
+java -cp out tk.kargo.KonsolMain
 ```
 
 JUnit testlerini çalıştırmak için Java 21 ve Maven gerekir. macOS'ta:
@@ -42,7 +42,7 @@ Testler konsol girişini, yeni kargo formundaki telefon ve adres kontrolünü, t
 Konsol açılışında `1` hesap girişini, `2` girişsiz kargo takibini açar. Takip bağlantısı `takip/TK-1003` biçimindedir. Bağlantıyı açılış ekranına yazabilir veya doğrudan şu komutu çalıştırabilirsiniz:
 
 ```bash
-java -cp out KonsolMain takip/TK-1003
+java -cp out tk.kargo.KonsolMain takip/TK-1003
 ```
 
 Düz terminalde bağlantıya tıklama her cihazda desteklenmediği için bağlantı metni girilir veya komuta eklenir. Bu bağlantı bir internet adresi değildir. Doğru altı haneli doğrulama kodu girilmeden takip ayrıntıları gösterilmez. Üç yanlış denemeden sonra açılışa dönülür.
@@ -90,4 +90,18 @@ Hazır takip numaraları `TK-1001` ve `TK-1002`'dir. Örnek teslimat kodları s�
 - Konsol sürümü hesapları, siparişleri, cüzdanı, envanteri ve kargoları `veri/kayit.dat` dosyasında saklar. Program yeniden açıldığında takip bağlantısı ve kodu çalışır. Bu dosya silinirse örnek veriler yeniden oluşturulur. Görsel sürüm ayrı örnek veriyle başlar ve bellekte çalışır. Deneme parolaları yalnızca bu yerel ödev için basit tutulmuştur.
 - Harita görüntüsü için OpenStreetMap katkıcıları haritada belirtilir. Kullanım koşulları: https://operations.osmfoundation.org/policies/tiles/
 
-Temel kargo sınıflarının görsel diyagramı [UML.png](UML.png) dosyasındadır. Giriş, roller ve ücret hesaplama dahil güncel diyagram [UML.md](UML.md) dosyasındadır.
+Temel kargo sınıflarının görsel diyagramı [UML.png](docs/UML.png) dosyasındadır. Giriş, roller ve ücret hesaplama dahil güncel diyagram [UML.md](docs/UML.md) dosyasındadır.
+
+## Web uygulaması, testler ve CI/CD
+
+JSON API ve tek sayfalık arayüz (`tk.kargo.WebSunucu`, ek bağımlılık yok) şöyle çalıştırılır:
+
+```bash
+mvn -DskipTests package
+java -jar target/tk-kargo.jar          # http://127.0.0.1:8080/
+# veya: javac -encoding UTF-8 -d out src/main/java/tk/kargo/*.java && java -cp out:src/main/resources tk.kargo.WebMain 8080
+```
+
+`HOST` (varsayılan `127.0.0.1`; Docker'da `0.0.0.0`) ve `PORT` ortam değişkenleri adres ve portu belirler. Sağlık ucu: `GET /api/saglik`. Docker: `docker build -t tk-kargo . && docker run --rm -p 8080:8080 tk-kargo`.
+
+Test aşamaları Maven profilleriyle ayrılmıştır: `mvn test` (birim), `mvn verify -Pintegration`, `mvn verify -Pe2e` (Chrome), `mvn verify -Pai-agent` (AI Agent; LLM anahtarı yoksa çevrimdışı çalışır, rapor `target/ai-agent-report.md`). GitHub Actions hattı `Code Commit -> Unit Test -> Integration Test -> E2E Test -> AI Agent Test -> Deploy` sırasıyla çalışır; bir aşama başarısız olursa hat durur ve deploy edilmez. Ayrıntılar: [docs/ci-cd.md](docs/ci-cd.md), [docs/testler/ai-agent.md](docs/testler/ai-agent.md), gereksinim listesi: [docs/gereksinimler.md](docs/gereksinimler.md).
