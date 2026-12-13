@@ -4,3 +4,5 @@ veri/
 fisler/
 .DS_Store
 *.log
+.idea/
+*.iml

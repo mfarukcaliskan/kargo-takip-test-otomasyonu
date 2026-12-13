@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>TK Mağaza ve Kargo Takip</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/stil.css">
+</head>
+<body>
+<header>
+  <h1 id="baslik">TK Mağaza ve Kargo Takip</h1>
+  <div id="oturumAlani">
+    <span id="kullaniciBilgi"></span>
+    <button id="cikisBtn" hidden>Çıkış</button>
+  </div>
+</header>
+<div id="mesaj" role="status"></div>
+
+<main>
+<section id="girisBolumu">
+  <h2>Giriş</h2>
+  <form id="girisFormu">
+    <label>Kullanıcı adı <input id="kullaniciAdi" name="kullaniciAdi" autocomplete="username"></label>
+    <label>Parola <input id="parola" name="parola" type="password" autocomplete="current-password"></label>
+    <button id="girisBtn" type="submit">Giriş yap</button>
+  </form>
+</section>
+
+<section id="takipBolumu">
+  <h2>Girişsiz kargo takibi</h2>
+  <form id="takipFormu">
+    <label>Takip bağlantısı <input id="takipNo" placeholder="takip/TK-1001"></label>
+    <label>Doğrulama kodu <input id="takipKod" maxlength="6"></label>
+    <button id="takipBtn" type="submit">Sorgula</button>
+  </form>
+  <div id="takipSonuc" hidden>
+    <h3 id="takipDurum"></h3>
+    <p>Gönderici: <span id="takipGonderici"></span></p>
+    <p>Alıcı: <span id="takipAlici"></span></p>
+    <p>Telefon: <span id="takipTelefon"></span></p>
+    <p>Tahmini teslim: <span id="takipTahmin"></span></p>
+    <ul id="hareketListesi"></ul>
+  </div>
+</section>
+
+<section id="musteriBolumu" hidden>
+  <h2>Mağaza</h2>
+  <p>Bakiye: <strong id="bakiye">0</strong> TL</p>
+  <input id="ara" placeholder="Ürün ara">
+  <button id="araBtn" type="button">Ara</button>
+  <ul id="urunListesi"></ul>
+
+  <h2>Sepet</h2>
+  <ul id="sepetListesi"></ul>
+  <p>Ürün: <span id="sepetUrun">0</span> TL · Kargo: <span id="sepetKargo">0</span> TL · Toplam: <strong id="sepetToplam">0</strong> TL</p>
+  <label>Teslimat adresi <input id="siparisAdres" size="50"></label>
+  <button id="siparisVerBtn" type="button">Siparişi onayla</button>
+
+  <h2>Siparişlerim</h2>
+  <ul id="siparisListesi"></ul>
+  <h2>Kargolarım</h2>
+  <ul id="kargoListesi"></ul>
+  <h2>Bildirimlerim</h2>
+  <ul id="bildirimListesi"></ul>
+</section>
+
+<section id="gorevliBolumu" hidden>
+  <h2>Bekleyen siparişler</h2>
+  <ul id="bekleyenSiparisler"></ul>
+  <h2>Kargolar</h2>
+  <ul id="gorevliKargolar"></ul>
+</section>
+</main>
+<script src="/uygulama.js"></script>
+</body>
+</html>
