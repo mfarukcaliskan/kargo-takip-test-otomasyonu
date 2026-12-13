@@ -7,7 +7,6 @@ import java.lang.reflect.Field;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -376,8 +375,6 @@ class KargoTest {
         }
 
         @Test
-        @Disabled("BUG: Kargo.getSubeBeklemeBilgisi saat degerini toHours() ile kesiyor; bitime 1 saatten az "
-            + "kalinca '0 gün kaldı' gosteriyor (beklenen: 1 gün kaldı).")
         void subeBeklemeSuresiBitimineDakikalarKalinca() throws Exception {
             kargo.teslimatTercihiDegistir(TeslimatTercihi.SUBEDEN, "x");
             TestYardimcisi.ilerlet(kargo, 3);

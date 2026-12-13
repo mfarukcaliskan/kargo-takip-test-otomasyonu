@@ -104,8 +104,8 @@ public class Kargo implements java.io.Serializable {
                 || durum == KargoDurumu.TESLIM_EDILDI) return "";
         LocalDateTime son = subeyeVaris.plusDays(3);
         if (!LocalDateTime.now().isBefore(son)) return "Bekleme süresi doldu";
-        long saat = Duration.between(LocalDateTime.now(), son).toHours();
-        long gun = (saat + 23) / 24;
+        long dakika = Duration.between(LocalDateTime.now(), son).toMinutes();
+        long gun = Math.max(1, (dakika + 1439) / 1440);
         return gun + " gün kaldı · Son alım: " + son.format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"));
     }
 

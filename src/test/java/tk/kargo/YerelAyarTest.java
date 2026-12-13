@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.Locale;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -39,16 +38,12 @@ class YerelAyarTest {
     }
 
     @Test
-    @Disabled("BUG: HesapServisi.girisYap kullaniciAdi.toLowerCase() Locale.ROOT kullanmiyor; tr-TR yerelinde "
-        + "'ADMIN' -> 'admın' olur ve giris basarisiz olur. Beklenen: Locale.ROOT ile 'admin'.")
     void buyukHarfliKullaniciAdiTurkceYerelAyardaDaGirisYapar() {
         Locale.setDefault(Locale.forLanguageTag("tr-TR"));
         assertEquals("admin", new HesapServisi().girisYap("ADMIN", "admin123").getKullaniciAdi());
     }
 
     @Test
-    @Disabled("BUG: HesapServisi.kullaniciOlustur kullanici adini toLowerCase() ile Locale.ROOT olmadan kucultuyor; "
-        + "tr-TR yerelinde 'IPEK' -> 'ıpek' olur ve [a-z0-9_] kontrolu basarisiz olur.")
     void buyukIIceren_kullaniciAdiTurkceYerelAyardaOlusturulur() {
         Locale.setDefault(Locale.forLanguageTag("tr-TR"));
         HesapServisi servis = new HesapServisi();
