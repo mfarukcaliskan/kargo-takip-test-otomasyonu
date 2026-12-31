@@ -281,7 +281,7 @@ class AjanMantikIT {
     void dusunmeAyariVerilirseIstegeEklenirVerilmezseEklenmez() throws Exception {
         List<Yakalanan> kayit = new CopyOnWriteArrayList<>();
         String taban = sahteSunucu(kayit, y -> new Object[]{200, sohbetYaniti("tamam")});
-        LlmIstemcisi.ortamdan(Map.of("AI_BASE_URL", taban)).sohbet("s", "u");
+        LlmIstemcisi.ortamdan(Map.of("AI_BASE_URL", taban, "AI_MODEL", "llama3")).sohbet("s", "u");
         LlmIstemcisi.ortamdan(Map.of("AI_BASE_URL", taban, "AI_REASONING_EFFORT", "none")).sohbet("s", "u");
         assertThat(JSON.readTree(kayit.get(0).govde()).has("reasoning_effort")).isFalse();
         assertThat(JSON.readTree(kayit.get(1).govde()).get("reasoning_effort").asText()).isEqualTo("none");
@@ -311,6 +311,27 @@ class AjanMantikIT {
         SenaryoAyristirici.Sonuc s = SenaryoAyristirici.ayristir(bozuk, "llm", java.util.Set.of("FR-21"));
         assertThat(s.gecerli()).isEmpty();
         assertThat(s.gecersiz()).hasSize(1).first().asString().contains("isaretci");
+    }
+
+    @Test
+    void senaryoIstegiJsonModuYuksekSinirVeDusukDusunmeIleGiderBitisNedeniNotaYazilir() throws Exception {
+        List<Yakalanan> kayit = new CopyOnWriteArrayList<>();
+        String cevap = JSON.writeValueAsString(Map.of("choices", List.of(Map.of(
+            "finish_reason", "length", "message", Map.of("content", "{\"senaryolar\":[" + GECERLI_SENARYO + "]}")))));
+        String taban = sahteSunucu(kayit, y -> new Object[]{200, cevap});
+        LlmIstemcisi llm = LlmIstemcisi.ortamdan(Map.of("AI_BASE_URL", taban, "AI_MODEL", "openai/gpt-oss-120b"));
+
+        SenaryoUretici.Uretim u = llm.uret(List.of(new Gereksinim("FR-21", List.of(), "Saglik ucu calisir.")));
+        llm.sohbet("s", "u");
+
+        JsonNode istek = JSON.readTree(kayit.get(0).govde());
+        assertThat(istek.at("/response_format/type").asText()).isEqualTo("json_object");
+        assertThat(istek.get("max_completion_tokens").asInt()).isGreaterThanOrEqualTo(4000);
+        assertThat(istek.get("reasoning_effort").asText()).isEqualTo("low");
+        assertThat(istek.at("/messages/0/content").asText()).contains("\"senaryolar\"");
+        assertThat(JSON.readTree(kayit.get(1).govde()).has("response_format")).isFalse();
+        assertThat(u.senaryolar()).extracting(Senaryo::id).containsExactly("LLM-01");
+        assertThat(String.join(" ", u.notlar())).contains("finish_reason: length");
     }
 
     // ------------------------------------------------------------------ hata tespiti

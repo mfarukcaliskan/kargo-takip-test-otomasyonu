@@ -27,10 +27,12 @@ Kod: `src/test/java/tk/kargo/ai/` (paket `tk.kargo.ai`). Giriş testi `AiAgentIT
 | `AI_BASE_URL` | `https://api.groq.com/openai/v1` | Ollama: `http://localhost:11434/v1` |
 | `AI_API_KEY` | (yok) | Ollama için gerekmez |
 | `AI_MODEL` | `openai/gpt-oss-120b` | |
-| `AI_REASONING_EFFORT` | (yok) | Düşünen yerel modellerde (ör. `qwen3.5:4b`) `none` verin; yoksa düşünme bağlamı doldurup boş cevap döndürebilir |
+| `AI_REASONING_EFFORT` | `gpt-oss` için `low`, diğerlerinde yok | Düşünen yerel modellerde (ör. `qwen3.5:4b`) `none` verin |
 | `AI_LLM_SIKI` | `false` | `true` ise LLM senaryolarındaki beklenti uyuşmazlığı da hata sayılır |
 
 Varsayılan (katı olmayan) modda, LLM kaynaklı bir senaryo yalnızca **beklenti uyuşmazlığıyla** (yanlış durum kodu/alan) kalırsa `UYARI` sayılır; çünkü model beklentiyi yanlış tahmin etmiş olabilir. 5xx, sızıntı ve yığın izi her zaman hatadır ve pipeline'ı durdurur. Çevrimdışı taban senaryolar her zaman katıdır.
+
+Senaryo isteği JSON modunda (`response_format`) ve 4096 cevap sınırıyla gider; cevabın `finish_reason` değeri rapora yazılır.
 
 ## Senaryo JSON şeması
 

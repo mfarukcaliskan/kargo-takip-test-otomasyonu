@@ -28,7 +28,7 @@ public class LlmIstemcisi implements SenaryoUretici {
     private static final String SISTEM_ISTEMI = """
         Sen bir yazilim test uzmanisin. Kullanici sana bir kargo takip/magaza web uygulamasinin \
         fonksiyonel gereksinimlerini ve JSON API ozetini verecek. Gereksinimlerden HTTP test senaryolari uret.
-        YALNIZCA bir JSON dizisi dondur (aciklama veya markdown yok). Her eleman su semaya uymali:
+        YALNIZCA {"senaryolar":[...]} bicimli bir JSON nesnesi dondur (aciklama veya markdown yok). Her eleman su semaya uymali:
         {"id":"LLM-01","baslik":"...","gereksinim":"FR-NN","oturum":"anonim|admin|faruk|taha",
          "adimlar":[{"yontem":"GET|POST|DELETE","yol":"/api/...","govde":{"alan":"deger"},
                      "beklenenKod":200,"beklenenAlanlar":{"/json/isaretci":"beklenen deger"}}]}
@@ -54,6 +54,9 @@ public class LlmIstemcisi implements SenaryoUretici {
     private final Duration zamanAsimi;
     /** Boş değilse isteğe reasoning_effort olarak eklenir. */
     private String dusunme;
+    /** Son cevabın finish_reason değeri; "length" ise cevap sınıra takılıp yarım kalmıştır. */
+    private String bitisNedeni = "bilinmiyor";
+    private static final int CEVAP_SINIRI = 4096;
 
     public LlmIstemcisi(String tabanUrl, String anahtar, String model, Duration zamanAsimi) {
         this.tabanUrl = tabanUrl.endsWith("/") ? tabanUrl.substring(0, tabanUrl.length() - 1) : tabanUrl;
@@ -75,6 +78,7 @@ public class LlmIstemcisi implements SenaryoUretici {
         LlmIstemcisi llm = new LlmIstemcisi(url == null ? VARSAYILAN_URL : url, anahtar,
             model == null ? VARSAYILAN_MODEL : model, Duration.ofSeconds(90));
         llm.dusunme = bosDegilse(ortam.get("AI_REASONING_EFFORT"));
+        if (llm.dusunme == null && llm.model.contains("gpt-oss")) llm.dusunme = "low";
         return llm;
     }
 
@@ -97,9 +101,15 @@ public class LlmIstemcisi implements SenaryoUretici {
 
     /** Tek bir sohbet çağrısı yapar ve ilk cevabın metnini döndürür. */
     public String sohbet(String sistem, String kullanici) throws Exception {
+        return sohbet(sistem, kullanici, false);
+    }
+
+    private String sohbet(String sistem, String kullanici, boolean jsonModu) throws Exception {
         ObjectNode govde = JSON.createObjectNode();
         govde.put("model", model);
         govde.put("temperature", 0.2);
+        govde.put("max_completion_tokens", CEVAP_SINIRI);
+        if (jsonModu) govde.putObject("response_format").put("type", "json_object");
         if (dusunme != null) govde.put("reasoning_effort", dusunme);
         ArrayNode mesajlar = govde.putArray("messages");
         mesajlar.addObject().put("role", "system").put("content", sistem);
@@ -114,9 +124,11 @@ public class LlmIstemcisi implements SenaryoUretici {
             String g = y.body() == null ? "" : y.body();
             throw new IllegalStateException("LLM HTTP " + y.statusCode() + ": " + (g.length() > 160 ? g.substring(0, 160) : g));
         }
-        JsonNode icerik = JSON.readTree(y.body()).at("/choices/0/message/content");
+        JsonNode secim = JSON.readTree(y.body()).at("/choices/0");
+        bitisNedeni = secim.path("finish_reason").asText("bilinmiyor");
+        JsonNode icerik = secim.at("/message/content");
         if (icerik.isMissingNode() || !icerik.isTextual()) {
-            throw new IllegalStateException("LLM yanıtında choices[0].message.content yok");
+            throw new IllegalStateException("LLM yanıtında choices[0].message.content yok (finish_reason: " + bitisNedeni + ")");
         }
         return icerik.asText();
     }
@@ -124,12 +136,13 @@ public class LlmIstemcisi implements SenaryoUretici {
     @Override
     public Uretim uret(List<Gereksinim> gereksinimler) throws Exception {
         String liste = gereksinimler.stream().map(g -> g.id() + ": " + g.metin()).collect(Collectors.joining("\n"));
-        String cevap = sohbet(SISTEM_ISTEMI, "Gereksinimler:\n" + liste + "\n\n" + API_OZETI);
+        String cevap = sohbet(SISTEM_ISTEMI, "Gereksinimler:\n" + liste + "\n\n" + API_OZETI, true);
         Set<String> bilinen = gereksinimler.stream().map(Gereksinim::id).collect(Collectors.toSet());
         SenaryoAyristirici.Sonuc sonuc = SenaryoAyristirici.ayristir(cevap, "llm", bilinen);
         List<String> notlar = new ArrayList<>();
         notlar.add("Senaryolar " + model + " modelinden (" + tabanUrl + ") alındı; her biri JSON şemasına göre "
             + "doğrulandı: " + sonuc.gecerli().size() + " geçerli, " + sonuc.gecersiz().size() + " geçersiz.");
+        notlar.add("Cevabın bitiş nedeni (finish_reason: " + bitisNedeni + ").");
         return new Uretim(mod(), sonuc.gecerli(), sonuc.gecersiz(), notlar);
     }
 
