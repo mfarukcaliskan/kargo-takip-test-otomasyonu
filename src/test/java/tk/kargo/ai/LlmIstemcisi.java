@@ -18,11 +18,11 @@ import java.util.stream.Collectors;
 
 /**
  * OpenAI uyumlu /chat/completions istemcisi (Groq, Ollama, OpenRouter vb.). Ek bağımlılık yoktur.
- * Ayarlar ortam değişkeninden: AI_BASE_URL, AI_API_KEY, AI_MODEL.
+ * Ayarlar ortam değişkeninden: AI_BASE_URL, AI_API_KEY, AI_MODEL, AI_REASONING_EFFORT.
  */
 public class LlmIstemcisi implements SenaryoUretici {
     public static final String VARSAYILAN_URL = "https://api.groq.com/openai/v1";
-    public static final String VARSAYILAN_MODEL = "llama-3.3-70b-versatile";
+    public static final String VARSAYILAN_MODEL = "openai/gpt-oss-120b";
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private static final String SISTEM_ISTEMI = """
@@ -52,6 +52,8 @@ public class LlmIstemcisi implements SenaryoUretici {
     private final String model;
     private final HttpClient istemci;
     private final Duration zamanAsimi;
+    /** Boş değilse isteğe reasoning_effort olarak eklenir. */
+    private String dusunme;
 
     public LlmIstemcisi(String tabanUrl, String anahtar, String model, Duration zamanAsimi) {
         this.tabanUrl = tabanUrl.endsWith("/") ? tabanUrl.substring(0, tabanUrl.length() - 1) : tabanUrl;
@@ -70,8 +72,10 @@ public class LlmIstemcisi implements SenaryoUretici {
         String anahtar = bosDegilse(ortam.get("AI_API_KEY"));
         if (anahtar == null && url == null) return null;
         String model = bosDegilse(ortam.get("AI_MODEL"));
-        return new LlmIstemcisi(url == null ? VARSAYILAN_URL : url, anahtar,
+        LlmIstemcisi llm = new LlmIstemcisi(url == null ? VARSAYILAN_URL : url, anahtar,
             model == null ? VARSAYILAN_MODEL : model, Duration.ofSeconds(90));
+        llm.dusunme = bosDegilse(ortam.get("AI_REASONING_EFFORT"));
+        return llm;
     }
 
     private static String bosDegilse(String s) {
@@ -96,6 +100,7 @@ public class LlmIstemcisi implements SenaryoUretici {
         ObjectNode govde = JSON.createObjectNode();
         govde.put("model", model);
         govde.put("temperature", 0.2);
+        if (dusunme != null) govde.put("reasoning_effort", dusunme);
         ArrayNode mesajlar = govde.putArray("messages");
         mesajlar.addObject().put("role", "system").put("content", sistem);
         mesajlar.addObject().put("role", "user").put("content", kullanici);

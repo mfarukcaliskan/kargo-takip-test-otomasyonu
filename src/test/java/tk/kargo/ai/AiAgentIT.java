@@ -30,6 +30,9 @@ class AiAgentIT {
             + ", beklenmeyen davranış: " + rapor.beklenmeyenDavranislar().size()
             + ", kapsanmayan gereksinim: " + rapor.kapsanmayanlar().size());
 
+        // GitHub Actions "::warning::" ile başlayan satırı koşu özetinde uyarı olarak gösterir.
+        if (!rapor.llmUyarisi().isEmpty()) System.out.println("::warning::" + rapor.llmUyarisi());
+
         assertThat(rapor.kalanlar().stream().map(s -> s.senaryo().id()).toList())
             .as("Başarısız senaryolar (ayrıntı: target/ai-agent-report.md)").isEmpty();
         assertThat(rapor.beklenmeyenDavranislar().stream()

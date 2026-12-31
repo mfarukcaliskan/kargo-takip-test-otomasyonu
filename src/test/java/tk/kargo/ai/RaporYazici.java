@@ -33,6 +33,7 @@ public final class RaporYazici {
         sb.append("- **Sonuç:** ").append(r.basarili() ? "BAŞARILI" : "BAŞARISIZ").append('\n');
         sb.append("- **Kullanılan mod:** ").append(r.mod.equals("LLM")
             ? "LLM (" + r.llmModeli + ")" : "ÇEVRİMDIŞI (kural tabanlı, LLM kullanılmadı)").append('\n');
+        if (!r.llmUyarisi().isEmpty()) sb.append("- **UYARI:** ").append(r.llmUyarisi()).append('\n');
         sb.append("- **Zaman:** ").append(r.zaman).append(" (").append(r.sureMs).append(" ms)\n");
         sb.append("- **Gereksinim sayısı:** ").append(r.gereksinimSayisi)
             .append(" | **Mevcut test metodu:** ").append(r.mevcutTestSayisi).append('\n');

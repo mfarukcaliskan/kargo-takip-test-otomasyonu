@@ -277,6 +277,42 @@ class AjanMantikIT {
         assertThat(r.basarili()).isTrue();
     }
 
+    @Test
+    void dusunmeAyariVerilirseIstegeEklenirVerilmezseEklenmez() throws Exception {
+        List<Yakalanan> kayit = new CopyOnWriteArrayList<>();
+        String taban = sahteSunucu(kayit, y -> new Object[]{200, sohbetYaniti("tamam")});
+        LlmIstemcisi.ortamdan(Map.of("AI_BASE_URL", taban)).sohbet("s", "u");
+        LlmIstemcisi.ortamdan(Map.of("AI_BASE_URL", taban, "AI_REASONING_EFFORT", "none")).sohbet("s", "u");
+        assertThat(JSON.readTree(kayit.get(0).govde()).has("reasoning_effort")).isFalse();
+        assertThat(JSON.readTree(kayit.get(1).govde()).get("reasoning_effort").asText()).isEqualTo("none");
+    }
+
+    @Test
+    void modelSenaryosuYoksaRaporUyarir(@TempDir Path tmp) throws Exception {
+        AjanRaporu cevrimdisi = ajan(tmp, Map.of()).calistir();
+        assertThat(cevrimdisi.llmUyarisi()).contains("Dil modeli kullanılmadı");
+        assertThat(RaporYazici.markdown(cevrimdisi)).contains("**UYARI:** Dil modeli kullanılmadı");
+
+        String taban = sahteSunucu(new CopyOnWriteArrayList<>(), y -> new Object[]{200, sohbetYaniti("JSON degil")});
+        AjanRaporu bos = ajan(tmp, Map.of("AI_BASE_URL", taban)).calistir();
+        assertThat(bos.llmUyarisi()).contains("geçerli senaryo alınamadı");
+
+        String iyi = sahteSunucu(new CopyOnWriteArrayList<>(),
+            y -> new Object[]{200, sohbetYaniti("[" + GECERLI_SENARYO + "]")});
+        AjanRaporu dolu = ajan(tmp, Map.of("AI_BASE_URL", iyi)).calistir();
+        assertThat(dolu.llmUyarisi()).isEmpty();
+        assertThat(RaporYazici.markdown(dolu)).doesNotContain("**UYARI:**");
+    }
+
+    @Test
+    void gecersizAlanAdiTasiyanLlmSenaryosuCalistirilmadanElenir() {
+        String bozuk = "[{\"id\":\"LLM-09\",\"baslik\":\"b\",\"gereksinim\":\"FR-21\",\"adimlar\":[{\"yontem\":\"GET\","
+            + "\"yol\":\"/api/saglik\",\"beklenenKod\":200,\"beklenenAlanlar\":{\"isaretci\":\"true\"}}]}]";
+        SenaryoAyristirici.Sonuc s = SenaryoAyristirici.ayristir(bozuk, "llm", java.util.Set.of("FR-21"));
+        assertThat(s.gecerli()).isEmpty();
+        assertThat(s.gecersiz()).hasSize(1).first().asString().contains("isaretci");
+    }
+
     // ------------------------------------------------------------------ hata tespiti
 
     @Test

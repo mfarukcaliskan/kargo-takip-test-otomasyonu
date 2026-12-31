@@ -34,6 +34,13 @@ public class AjanRaporu {
         return s.bulgular().stream().allMatch(b -> b.tur().equals("BEKLENTI") || b.tur().equals("BEKLENMEYEN_KOD"));
     }
 
+    /** Dil modelinden hiç senaryo gelmediyse uyarı metni, geldiyse boş. Pipeline'ı durdurmaz. */
+    public String llmUyarisi() {
+        if (!"LLM".equals(mod)) return "Dil modeli kullanılmadı; yalnızca kural tabanlı senaryolar çalıştı.";
+        if (llmSenaryoSayisi == 0) return "Dil modelinden geçerli senaryo alınamadı; yalnızca kural tabanlı senaryolar çalıştı.";
+        return "";
+    }
+
     public int gecen() {
         return (int) sonuclar.stream().filter(SenaryoSonucu::gecti).count();
     }

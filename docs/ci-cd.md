@@ -57,7 +57,7 @@ Konteyner `HOST=0.0.0.0` ve `PORT=8080` ile çalışır (`WebMain` varsayılanı
 | `GITHUB_TOKEN` | otomatik | evet | ghcr.io'ya gönderim; ek ayar gerekmez. Repo ayarlarında Actions için "Read and write permissions" kapalı olsa bile job düzeyindeki `packages: write` yeterlidir. |
 | `AI_API_KEY` | secret | hayır | LLM API anahtarı (ör. Groq). Yoksa ajan çevrimdışı çalışır. |
 | `AI_BASE_URL` | variable | hayır | OpenAI uyumlu taban adres. Varsayılan `https://api.groq.com/openai/v1`. |
-| `AI_MODEL` | variable | hayır | Model adı. Varsayılan `llama-3.3-70b-versatile`. |
+| `AI_MODEL` | variable | hayır | Model adı. Varsayılan `openai/gpt-oss-120b`. |
 | `AI_LLM_SIKI` | env | hayır | `true` ise LLM kaynaklı senaryoların beklenti uyuşmazlığı da hatadır (bkz. [ai-agent.md](testler/ai-agent.md)). |
 | `RENDER_DEPLOY_HOOK` | secret | hayır | Render deploy hook URL'si. |
 

@@ -114,6 +114,11 @@ public final class SenaryoAyristirici {
         }
         Map<String, String> govde = haritaDogrula(a.get("govde"), on + "govde", hata);
         Map<String, String> alanlar = haritaDogrula(a.get("beklenenAlanlar"), on + "beklenenAlanlar", hata);
+        for (String alan : alanlar.keySet()) {
+            if (!alan.startsWith("/") && !alan.startsWith("@")) {
+                hata.add(on + "beklenenAlanlar anahtarı '/' veya '@' ile başlamalı: " + kisalt(alan));
+            }
+        }
         Map<String, String> yakala = haritaDogrula(a.get("yakala"), on + "yakala", hata);
         List<String> yasakli = new ArrayList<>();
         JsonNode y = a.get("yasakliMetinler");

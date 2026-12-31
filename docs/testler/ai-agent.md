@@ -20,12 +20,14 @@ Kod: `src/test/java/tk/kargo/ai/` (paket `tk.kargo.ai`). Giriş testi `AiAgentIT
 - **ÇEVRİMDIŞI (varsayılan):** `AI_API_KEY` ve `AI_BASE_URL` tanımlı değilse (ya da LLM'e ulaşılamazsa) kural tabanlı üretici kullanılır. Gereksinim maddelerinden sınır değerler (ör. tam 1,0 kg = 65 TL, 1,4 kg = 80 TL, tam 30 kg kabul/30 kg üstü ret), yetki matrisi (anonim/müşteri/görevli/yönetici), gizlilik/maskeleme ve sağlamlık (bozuk girdi) senaryoları deterministik üretilir. Aynı girdiyle aynı senaryolar çıkar. Rapor "ÇEVRİMDIŞI ... LLM kullanılmadı" yazar.
 - **LLM:** Anahtar veya `AI_BASE_URL` verilirse OpenAI uyumlu `POST {AI_BASE_URL}/chat/completions` çağrılır (Groq, Ollama, OpenRouter vb.). LLM'den gelen JSON **şemaya göre doğrulanır** (`SenaryoAyristirici`): eksik alan, bilinmeyen yöntem, mutlak/şüpheli URL, geçersiz durum kodu, bilinmeyen `FR-` kimliği, yinelenen id vb. durumda senaryo geçersiz sayılır ve raporda nedeniyle listelenir. Geçerli LLM senaryoları, deterministik çevrimdışı taban setle **birlikte** çalıştırılır (LLM yanıt vermese bile aşama anlamlı kalır).
 - LLM yapılandırılmış ama çağrı başarısızsa çevrimdışı moda düşülür ve nedeni rapora yazılır.
+- Dil modelinden hiç geçerli senaryo gelmezse rapor başında **UYARI** satırı çıkar ve GitHub koşusunda uyarı görünür; aşama kalmaz.
 
 | Ortam değişkeni | Varsayılan | Açıklama |
 |---|---|---|
 | `AI_BASE_URL` | `https://api.groq.com/openai/v1` | Ollama: `http://localhost:11434/v1` |
 | `AI_API_KEY` | (yok) | Ollama için gerekmez |
-| `AI_MODEL` | `llama-3.3-70b-versatile` | |
+| `AI_MODEL` | `openai/gpt-oss-120b` | |
+| `AI_REASONING_EFFORT` | (yok) | Düşünen yerel modellerde (ör. `qwen3.5:4b`) `none` verin; yoksa düşünme bağlamı doldurup boş cevap döndürebilir |
 | `AI_LLM_SIKI` | `false` | `true` ise LLM senaryolarındaki beklenti uyuşmazlığı da hata sayılır |
 
 Varsayılan (katı olmayan) modda, LLM kaynaklı bir senaryo yalnızca **beklenti uyuşmazlığıyla** (yanlış durum kodu/alan) kalırsa `UYARI` sayılır; çünkü model beklentiyi yanlış tahmin etmiş olabilir. 5xx, sızıntı ve yığın izi her zaman hatadır ve pipeline'ı durdurur. Çevrimdışı taban senaryolar her zaman katıdır.
