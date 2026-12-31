@@ -31,9 +31,9 @@ public class LlmIstemcisi implements SenaryoUretici {
         YALNIZCA {"senaryolar":[...]} bicimli bir JSON nesnesi dondur (aciklama veya markdown yok). Her eleman su semaya uymali:
         {"id":"LLM-01","baslik":"...","gereksinim":"FR-NN","oturum":"anonim|admin|faruk|taha",
          "adimlar":[{"yontem":"GET|POST|DELETE","yol":"/api/...","govde":{"alan":"deger"},
-                     "beklenenKod":200,"beklenenAlanlar":{"/json/isaretci":"beklenen deger"}}]}
-        Kurallar: yol goreli olmali. govde duz form alanlaridir. beklenenAlanlar anahtarlari JSON isaretcisidir \
-        (ornek /bakiye); deger "*" (var), "!" (yok), "~parca" (icerir) veya tam deger olabilir. \
+                     "beklenenKod":200,"beklenenAlanlar":{"/bakiye":"beklenen deger"}}]}
+        Kurallar: yol goreli olmali. govde duz form alanlaridir. beklenenAlanlar anahtarlari cevabin kokunden baslayan JSON isaretcisidir \
+        (ornek /bakiye; basina /json ekleme); deger "*" (var), "!" (yok), "~parca" (icerir) veya tam deger olabilir. Yola {degisken} yazma. Sepet ve siparis icin oturum "taha" olmali. \
         Her senaryo bagimsiz taze bir sunucuda calisir. En fazla 12 senaryo, senaryo basina en fazla 6 adim uret. \
         Sinir degerlere, yetkisiz erisime ve gecersiz girdiye odaklan.""";
 

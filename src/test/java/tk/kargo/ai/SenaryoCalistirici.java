@@ -62,6 +62,15 @@ public class SenaryoCalistirici {
             String kullanici = adim.oturum() == null || adim.oturum().isBlank() ? senaryo.oturum() : adim.oturum();
             List<String> ihlaller = new ArrayList<>();
             String yol = yerineKoy(adim.yol(), degiskenler);
+            if (yol.contains("{")) {
+                // Önceki adımda yakalanmayan değişken: senaryonun beklentisi tutmadı, istek gönderilmez.
+                String m = "yoldaki değişken doldurulamadı: " + yol;
+                ihlaller.add(m);
+                bulgular.add(new Bulgu("BEKLENTI", no, m));
+                log.add("#" + no + " " + adim.yontem() + " " + yol + " -> " + m);
+                sonuclar.add(new AdimSonucu(no, adim.yontem(), yol, adim.beklenenKod(), -1, "", ihlaller));
+                break;
+            }
             try {
                 String cerez = null;
                 if (!"anonim".equals(kullanici)) {

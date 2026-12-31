@@ -334,6 +334,20 @@ class AjanMantikIT {
         assertThat(String.join(" ", u.notlar())).contains("finish_reason: length");
     }
 
+    @Test
+    void doldurulamayanYolDegiskeniIstekHatasiDegilBeklentiUyusmazligidir() throws Exception {
+        List<Yakalanan> kayit = new CopyOnWriteArrayList<>();
+        String taban = sahteSunucu(kayit, y -> new Object[]{200, "{}"});
+        Senaryo s = new Senaryo("LLM-09", "b", "FR-13", "anonim",
+            List.of(adim("POST", "/api/gorevli/siparisler/{S-001}/kabul", 200)), "llm");
+
+        SenaryoSonucu sonuc = new SenaryoCalistirici().calistir(s, taban);
+
+        assertThat(sonuc.gecti()).isFalse();
+        assertThat(sonuc.bulgular()).extracting(SenaryoCalistirici.Bulgu::tur).containsExactly("BEKLENTI");
+        assertThat(kayit).isEmpty();
+    }
+
     // ------------------------------------------------------------------ hata tespiti
 
     @Test
