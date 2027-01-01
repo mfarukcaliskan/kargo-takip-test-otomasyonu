@@ -93,6 +93,9 @@ public class TestAjani {
         }
 
         // 3) Eksik test analizi
+        String sunucuKaynagi = java.nio.file.Files.readString(proje.resolve("src/main/java/tk/kargo/WebSunucu.java"));
+        r.ucNoktaSayisi = UcNoktaAnalizi.ucNoktalari(sunucuKaynagi).size();
+        r.dokunulmayanUclar = UcNoktaAnalizi.dokunulmayanlar(sunucuKaynagi, UcNoktaAnalizi.entegrasyonKaynaklari(proje));
         r.kapsam = EksikTestAnalizi.analizEt(gereksinimler, testler, senaryolar);
         List<EksikTestAnalizi.Kapsam> eksik = r.kapsanmayanlar();
         if (llm != null && !eksik.isEmpty()) {
@@ -118,7 +121,7 @@ public class TestAjani {
                         + "nedenleri degerlendir.", "Senaryo: " + s.senaryo().baslik() + " (" + s.senaryo().gereksinim()
                         + ")\nLog:\n" + String.join("\n", s.log()) + "\nIhlaller:\n"
                         + s.adimlar().stream().flatMap(a -> a.ihlaller().stream()).collect(Collectors.joining("\n")));
-                    r.olasiNedenler.put(s.senaryo().id(), "(LLM) " + y.strip() + "\n\n(Kural tabanlı) " + kural);
+                    r.olasiNedenler.put(s.senaryo().id(), "(LLM, doğrulanmadı) " + y.strip() + "\n\n(Kural tabanlı) " + kural);
                     continue;
                 } catch (Exception e) {
                     r.modNotlari.add("LLM hata yorumu alınamadı (" + s.senaryo().id() + "): " + e.getMessage());

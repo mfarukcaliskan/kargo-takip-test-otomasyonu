@@ -88,7 +88,7 @@ jobs:
           path: |
             target/failsafe-reports
             target/surefire-reports
-            target/screenshots
+            target/e2e-screenshots
           if-no-files-found: ignore
 
   ai-agent-test:
@@ -163,38 +163,46 @@ jobs:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Docker imajini derle ve ghcr.io'ya gonder
+      # Imaj once yalnizca bu makinede derlenir; saglik kontrolunu gecmeden yayinlanmaz.
+      - name: Docker imajini derle (henuz yayinlama)
         uses: docker/build-push-action@v6
         with:
           context: .
-          push: true
+          load: true
           tags: |
             ${{ steps.img.outputs.name }}:${{ github.sha }}
             ${{ steps.img.outputs.name }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      # Dagitim dogrulamasi: yayinlanan imaji registry'den cekip calistir ve saglik ucunu kontrol et.
-      - name: Dagitim dogrulamasi (imaji calistir, /api/saglik)
+      - name: Saglik kontrolu, yayin ve dagitim dogrulamasi (/api/saglik)
         env:
           IMAGE: ${{ steps.img.outputs.name }}:${{ github.sha }}
+          LATEST: ${{ steps.img.outputs.name }}:latest
         run: |
-          docker pull "$IMAGE"
-          docker run -d --name tk-kargo-dogrulama -p 8080:8080 "$IMAGE"
-          ok=0
-          for i in $(seq 1 30); do
-            if body=$(curl -fsS http://127.0.0.1:8080/api/saglik); then
-              echo "Saglik yaniti: $body"
-              echo "$body" | grep -q '"durum":"UP"' && ok=1 && break
-            fi
-            sleep 2
-          done
-          if [ "$ok" != "1" ]; then
-            echo "::error::Dagitim dogrulamasi basarisiz: /api/saglik UP donmedi"
+          saglik_kontrolu() {
+            docker run -d --name tk-kargo-dogrulama -p 8080:8080 "$1"
+            for i in $(seq 1 30); do
+              if body=$(curl -fsS http://127.0.0.1:8080/api/saglik) && echo "$body" | grep -q '"durum":"UP"'; then
+                echo "Saglik yaniti: $body"
+                docker rm -f tk-kargo-dogrulama
+                return 0
+              fi
+              sleep 2
+            done
+            echo "::error::/api/saglik UP donmedi: $1"
             docker logs tk-kargo-dogrulama || true
             docker rm -f tk-kargo-dogrulama || true
-            exit 1
-          fi
-          docker rm -f tk-kargo-dogrulama
+            return 1
+          }
+          # 1) Yayindan once: kalirsa adim burada durur, registry'ye hicbir sey gitmez.
+          saglik_kontrolu "$IMAGE"
+          docker push "$IMAGE"
+          # 2) Yayindan sonra: registry'deki imaj cekilip yeniden dogrulanir; sonra latest guncellenir.
+          docker rmi "$IMAGE" "$LATEST"
+          docker pull "$IMAGE"
+          saglik_kontrolu "$IMAGE"
+          docker tag "$IMAGE" "$LATEST"
+          docker push "$LATEST"
       - name: Render dagitimini tetikle (opsiyonel)
         if: ${{ env.RENDER_DEPLOY_HOOK != '' }}
         run: curl -fsS -X POST "$RENDER_DEPLOY_HOOK"

@@ -83,6 +83,13 @@ public final class RaporYazici {
             sb.append("\n**Olası neden:** ").append(r.olasiNedenler.getOrDefault(s.senaryo().id(), "-")).append("\n\n");
         }
 
+        sb.append("## Eksik test: dokunulmayan uç noktalar\n\n");
+        sb.append("Entegrasyon testlerinin çağırdığı uç nokta: ").append(r.ucNoktaSayisi - r.dokunulmayanUclar.size())
+            .append(" / ").append(r.ucNoktaSayisi).append(". Yalnız çağrıya bakılır; Selenium istekleri sayılmaz.\n\n");
+        for (String u : r.dokunulmayanUclar) sb.append("- Eksik test: `").append(u).append("`\n");
+        if (r.dokunulmayanUclar.isEmpty()) sb.append("Dokunulmayan uç nokta yok.\n");
+        sb.append('\n');
+
         sb.append("## Mevcut testlerdeki eksikler (gereksinim kapsamı)\n\n");
         List<Kapsam> eksik = r.kapsanmayanlar();
         sb.append("Kapsanan gereksinim: ").append(r.kapsam.size() - eksik.size()).append(" / ").append(r.kapsam.size())
@@ -98,7 +105,7 @@ public final class RaporYazici {
             for (Kapsam k : eksik) sb.append("- ").append(EksikTestAnalizi.oneri(k)).append('\n');
         }
         if (!r.eksikTestLlmYorumu.isBlank()) {
-            sb.append("\n### LLM yorumu (eksik testler)\n\n").append(r.eksikTestLlmYorumu).append('\n');
+            sb.append("\n### LLM yorumu (eksik testler, doğrulanmadı)\n\n").append(r.eksikTestLlmYorumu).append('\n');
         }
         return sb.toString();
     }
@@ -155,6 +162,7 @@ public final class RaporYazici {
             kapsam.add(o);
         }
         m.put("kapsam", kapsam);
+        m.put("dokunulmayanUclar", r.dokunulmayanUclar);
         m.put("eksikTestOnerileri", r.kapsanmayanlar().stream().map(EksikTestAnalizi::oneri).toList());
         m.put("eksikTestLlmYorumu", r.eksikTestLlmYorumu);
         return m;

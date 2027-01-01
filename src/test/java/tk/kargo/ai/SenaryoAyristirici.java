@@ -105,7 +105,7 @@ public final class SenaryoAyristirici {
         String yontem = a.path("yontem").asText("").toUpperCase();
         if (!YONTEMLER.contains(yontem)) hata.add(on + "yontem geçersiz (" + yontem + ")");
         String yol = a.path("yol").asText("");
-        if (!YOL.matcher(yol).matches() || yol.contains("..") || yol.startsWith("//")) {
+        if (!YOL.matcher(yol).matches() || yol.contains("..") || yol.startsWith("//") || !adresKurulabilir(yol)) {
             hata.add(on + "yol göreli ve güvenli olmalı: " + kisalt(yol));
         }
         JsonNode kod = a.get("beklenenKod");
@@ -130,6 +130,16 @@ public final class SenaryoAyristirici {
         if (!oturum.isEmpty() && !OTURUMLAR.contains(oturum)) hata.add(on + "oturum geçersiz: " + oturum);
         if (hata.size() > onceki) return null;
         return new Senaryo.Adim(yontem, yol, govde, kod.asInt(), alanlar, yakala, yasakli, oturum);
+    }
+
+    /** {değişken} yerleri doldurulmuş sayıldığında yol geçerli bir adres mi (ör. tek başına "%" değil). */
+    private static boolean adresKurulabilir(String yol) {
+        try {
+            java.net.URI.create("http://sunucu" + yol.replaceAll("\\{[^{}/]*\\}", "x"));
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     private static Map<String, String> haritaDogrula(JsonNode d, String ad, List<String> hata) {

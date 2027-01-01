@@ -252,7 +252,7 @@ class AjanMantikIT {
         assertThat(r.uyarilar()).extracting(s -> s.senaryo().id()).containsExactly("LLM-02");
         assertThat(r.kalanlar()).isEmpty();
         assertThat(r.basarili()).isTrue();
-        assertThat(r.olasiNedenler.get("LLM-02")).contains("(LLM)").contains("beklenti hatalı");
+        assertThat(r.olasiNedenler.get("LLM-02")).contains("(LLM, doğrulanmadı)").contains("beklenti hatalı");
         String md = Files.readString(tmp.resolve("ai-agent-report.md"));
         assertThat(md).contains("LLM (sahte)").contains("geçersiz sayılan senaryolar").contains("UYARI");
     }
@@ -346,6 +346,62 @@ class AjanMantikIT {
         assertThat(sonuc.gecti()).isFalse();
         assertThat(sonuc.bulgular()).extracting(SenaryoCalistirici.Bulgu::tur).containsExactly("BEKLENTI");
         assertThat(kayit).isEmpty();
+    }
+
+    @Test
+    void modelinYasakMetinBeklentisiUyariKuralTabanlininkiHatadir() throws Exception {
+        String taban = sahteSunucu(new CopyOnWriteArrayList<>(), y -> new Object[]{200, "{\"ad\":\"Kulaklik\"}"});
+        List<Senaryo.Adim> adimlar = List.of(new Senaryo.Adim("GET", "/api/x", null, 200, null, null,
+            List.of("Kulaklik"), ""));
+
+        SenaryoSonucu model = new SenaryoCalistirici().calistir(
+            new Senaryo("LLM-1", "b", "FR-07", "anonim", adimlar, "llm"), taban);
+        SenaryoSonucu kural = new SenaryoCalistirici().calistir(
+            new Senaryo("K-1", "b", "FR-07", "anonim", adimlar, "cevrimdisi"), taban);
+
+        assertThat(model.bulgular()).extracting(SenaryoCalistirici.Bulgu::tur).containsExactly("BEKLENTI");
+        assertThat(kural.bulgular()).extracting(SenaryoCalistirici.Bulgu::tur).containsExactly("SIZINTI");
+        AjanRaporu r = new AjanRaporu();
+        assertThat(r.uyariMi(model)).isTrue();
+        assertThat(r.uyariMi(kural)).isFalse();
+    }
+
+    @Test
+    void bozukAdresliSenaryoCalistirilmadanElenir() {
+        String sablon = "[{\"id\":\"LLM-1\",\"baslik\":\"b\",\"gereksinim\":\"FR-21\",\"adimlar\":[{\"yontem\":\"GET\","
+            + "\"yol\":\"%s\",\"beklenenKod\":200}]}]";
+        assertThat(SenaryoAyristirici.ayristir(sablon.formatted("/api/urunler?ara=%"), "llm",
+            java.util.Set.of("FR-21")).gecerli()).isEmpty();
+        assertThat(SenaryoAyristirici.ayristir(sablon.formatted("/api/x/{kod}?ara=%20"), "llm",
+            java.util.Set.of("FR-21")).gecerli()).hasSize(1);
+    }
+
+    @Test
+    void sicaklikSifirGonderilir() throws Exception {
+        List<Yakalanan> kayit = new CopyOnWriteArrayList<>();
+        String taban = sahteSunucu(kayit, y -> new Object[]{200, sohbetYaniti("tamam")});
+        LlmIstemcisi.ortamdan(Map.of("AI_BASE_URL", taban)).sohbet("s", "u");
+        assertThat(JSON.readTree(kayit.get(0).govde()).get("temperature").asDouble()).isZero();
+    }
+
+    @Test
+    void testlerinDokunmadigiUcNoktaEksikTestOlarakListelenir() {
+        String sunucu = """
+            rota("GET", "/api/saglik", this::a);
+            rota("POST", "/api/gorevli/siparisler/([A-Za-z0-9-]+)/kabul", this::b);
+            rota("POST", "/api/gorevli/siparisler/([A-Za-z0-9-]+)/red", this::c);
+            rota("DELETE", "/api/sepet/([0-9]+)", this::d);
+            rota("GET", "/api/urunler", this::e);
+            """;
+        String test = """
+            i.get("/api/urunler?ara=" + kodla(x));
+            g.post("/api/gorevli/siparisler/" + siparis.getNo() + "/kabul");
+            m.delete("/api/sepet/" + id);
+            i.post("/api/saglik");
+            """;
+        assertThat(UcNoktaAnalizi.ucNoktalari(sunucu)).hasSize(5);
+        assertThat(UcNoktaAnalizi.dokunulmayanlar(sunucu, List.of(test)))
+            .containsExactly("GET /api/saglik", "POST /api/gorevli/siparisler/{..}/red");
     }
 
     // ------------------------------------------------------------------ hata tespiti

@@ -8,8 +8,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Çevrimdışı mod: LLM olmadan, gereksinim maddelerinden sınır değerli ve yetki/gizlilik odaklı
- * senaryoları deterministik olarak türetir. Aynı girdiyle her zaman aynı çıktıyı verir.
+ * Çevrimdışı mod: LLM olmadan çalışan, elle yazılmış senaryo kataloğu (sınır değer, yetki, gizlilik).
+ * Her senaryo bir gereksinim maddesine bağlıdır. Her koşuda aynı senaryolar döner.
  * Gereksinim dosyasında bulunmayan bir maddenin senaryoları üretilmez.
  */
 public class KuralTabanliUretici implements SenaryoUretici {
@@ -28,8 +28,8 @@ public class KuralTabanliUretici implements SenaryoUretici {
             if (bilinen.contains(s.gereksinim())) hepsi.add(s);
         }
         List<String> notlar = new ArrayList<>();
-        notlar.add("Senaryolar gereksinim maddelerinden kural tabanlı (sınır değer, yetki matrisi, gizlilik) "
-            + "olarak türetildi; LLM kullanılmadı.");
+        notlar.add("Kural tabanlı senaryolar (sınır değer, yetki matrisi, gizlilik) elle yazıldı; her biri bir "
+            + "gereksinim maddesine bağlı. LLM kullanılmadı.");
         return new Uretim(mod(), hepsi, List.of(), notlar);
     }
 

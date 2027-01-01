@@ -3,7 +3,7 @@
 Ders: Yazilim Dogrulama ve Gecerleme. Arac seti: JUnit 5, Mockito (strict stubs), AssertJ, Apache POI.
 Calistirma: `mvn -q -B test` (yalnizca `*Test` siniflari; `integration`, `e2e`, `ai` paketleri haric).
 
-Sonuc: **729 test calistirmasi, 0 hata, 0 basarisiz, 3 atlanan** (atlananlar bilinen hatalari belgeleyen `@Disabled` testlerdir).
+Sonuc: **732 test calistirmasi, 0 hata, 0 basarisiz, 0 atlanan**.
 
 ## Test siniflari
 
@@ -29,7 +29,7 @@ Sonuc: **729 test calistirmasi, 0 hata, 0 basarisiz, 3 atlanan** (atlananlar bil
 | `HalkaAcikTakipGorunumuTest` | giris yapmadan takip ekraninda maskeleme | stdout yakalama |
 | `JsonTest` | JSON yazici ve form ayristirici | kacis karakterleri, bos / null girdiler |
 | `ModelSiniflariTest` | Kullanici alt siniflari, hareketler, enum basliklari | `@EnumSource` |
-| `YerelAyarTest` | `toLowerCase()` yerel ayar duyarliligi | makine dilinden bagimsiz; bilinen hatalar `@Disabled` |
+| `YerelAyarTest` | `toLowerCase()` yerel ayar duyarliligi | makine dilinden bagimsiz |
 | `VeriDeposuTest` (genisletildi) | kayit / yukleme, bozuk dosya, gecici dosya | `@TempDir` (gercek `veri/kayit.dat`'a dokunmaz) |
 | `KonsolUygulamasiTest` (genisletildi) | menu, hatali giris | stdin / stdout yonlendirme |
 | `KargoAkisTest` | mevcut akis testi | degistirilmedi |
@@ -50,14 +50,14 @@ Yeniden uretmek icin: `mvn -q test-compile`, ardindan `UcretSenaryolariUretici` 
 * Mockito 5.18 (Byte Buddy) JDK 25'te `net.bytebuddy.experimental=true` ister; `TestYardimcisi` bunu statik blokta ayarlar (JDK 21'de zararsiz).
 * Strict stubs acik oldugundan kullanilmayan stub bulunmaz (`UnnecessaryStubbingException`).
 
-## Bulunan hatalar (testler `@Disabled`, uretim kodu degistirilmedi)
+## Testlerin buldugu hatalar (duzeltildi, testleri artik calisiyor)
 
 1. **Yerel ayar hatasi** (`HesapServisi.girisYap`, `kullaniciOlustur`; ayrica `KargoSistemi.iadeBul`, `gonderiBul`, `kargoBul`, `urunAra`):
-   `toLowerCase()` / `toUpperCase()` `Locale.ROOT` olmadan cagriliyor. Turkce (tr-TR) makinede `ADMIN` -> `admın` olur ve giris basarisiz olur;
-   `IPEK` kullanici adi olusturulamaz; `i-301` iade numarasi `İ-301` olur ve bulunamaz.
-   Testler: `YerelAyarTest` (2 adet `@Disabled`).
+   `toLowerCase()` / `toUpperCase()` `Locale.ROOT` olmadan cagriliyordu. Turkce (tr-TR) makinede `ADMIN` -> `admın` oluyor ve giris basarisiz oluyordu;
+   `IPEK` kullanici adi olusturulamiyordu; `i-301` iade numarasi `İ-301` oluyor ve bulunamiyordu.
+   Testler: `YerelAyarTest`.
 2. **Sube bekleme suresi** (`Kargo.getSubeBeklemeBilgisi`): kalan sure `toHours()` ile kesildigi icin bitime 1 saatten az kaldiginda
-   "0 gün kaldı" yazar (beklenen: "1 gün kaldı"). Test: `KargoTest.subeBeklemeSuresiBitimineDakikalarKalinca` (`@Disabled`).
+   "0 gün kaldı" yaziyordu (beklenen: "1 gün kaldı"). Test: `KargoTest.subeBeklemeSuresiBitimineDakikalarKalinca`.
 
 ## Bilincli olarak test edilmeyenler
 

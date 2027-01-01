@@ -24,6 +24,8 @@ public class AjanRaporu {
     public List<SenaryoSonucu> sonuclar = new ArrayList<>();
     public List<Kapsam> kapsam = new ArrayList<>();
     public String eksikTestLlmYorumu = "";
+    public int ucNoktaSayisi;
+    public List<String> dokunulmayanUclar = new ArrayList<>();
     /** senaryo id -> olası neden yorumu */
     public Map<String, String> olasiNedenler = new LinkedHashMap<>();
     public boolean llmKatiMod;

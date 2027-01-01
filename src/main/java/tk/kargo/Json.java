@@ -78,8 +78,13 @@ final class Json {
             int i = parca.indexOf('=');
             String ad = i < 0 ? parca : parca.substring(0, i);
             String deger = i < 0 ? "" : parca.substring(i + 1);
-            sonuc.put(URLDecoder.decode(ad, StandardCharsets.UTF_8),
-                URLDecoder.decode(deger, StandardCharsets.UTF_8));
+            try {
+                sonuc.put(URLDecoder.decode(ad, StandardCharsets.UTF_8),
+                    URLDecoder.decode(deger, StandardCharsets.UTF_8));
+            } catch (IllegalArgumentException e) {
+                // Kütüphanenin iç mesajı (sınıf adı vb.) istemciye gitmesin.
+                throw new IllegalArgumentException("İstek verisi hatalı kodlanmış.");
+            }
         }
         return sonuc;
     }

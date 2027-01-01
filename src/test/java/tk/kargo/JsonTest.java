@@ -137,4 +137,11 @@ class JsonTest {
             assertEquals("2", Json.form("a=1&a=2").get("a"));
         }
     }
+
+    @org.junit.jupiter.api.Test
+    void bozukKodlamaIcAyrintiSizdirmaz() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> Json.form("urunId=%"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("İstek verisi hatalı kodlanmış.");
+    }
 }

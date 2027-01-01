@@ -26,7 +26,7 @@ flowchart LR
 | 2 | `integration-test` | `mvn -B verify -Pintegration` | 1 başarılıysa | `integration-test-reports` (failsafe) |
 | 3 | `e2e-test` | `mvn -B verify -Pe2e` (Chrome, Selenium) | 2 başarılıysa | `e2e-test-reports` (failsafe, ekran görüntüleri) |
 | 4 | `ai-agent-test` | `mvn -B verify -Pai-agent` | 3 başarılıysa | `ai-agent-report` (`ai-agent-report.md/.json`) |
-| 5 | `deploy` | `mvn -B -DskipTests package`, Docker build+push, doğrulama | 4 başarılıysa **ve** yalnızca `main`'e push | - |
+| 5 | `deploy` | `mvn -B -DskipTests package`, Docker build, sağlık kontrolü, push, registry'den çekip yeniden kontrol | 4 başarılıysa **ve** yalnızca `main`'e push | - |
 
 Java 21 (Temurin) ve Maven önbelleği (`setup-java` `cache: maven`) her job'da kullanılır. E2E için `ubuntu-latest` imajındaki Google Chrome kullanılır; ayrı kurulum gerekmez.
 

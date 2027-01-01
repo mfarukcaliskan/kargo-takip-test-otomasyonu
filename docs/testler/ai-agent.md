@@ -17,7 +17,7 @@ Kod: `src/test/java/tk/kargo/ai/` (paket `tk.kargo.ai`). Giriş testi `AiAgentIT
 
 ## Modlar
 
-- **ÇEVRİMDIŞI (varsayılan):** `AI_API_KEY` ve `AI_BASE_URL` tanımlı değilse (ya da LLM'e ulaşılamazsa) kural tabanlı üretici kullanılır. Gereksinim maddelerinden sınır değerler (ör. tam 1,0 kg = 65 TL, 1,4 kg = 80 TL, tam 30 kg kabul/30 kg üstü ret), yetki matrisi (anonim/müşteri/görevli/yönetici), gizlilik/maskeleme ve sağlamlık (bozuk girdi) senaryoları deterministik üretilir. Aynı girdiyle aynı senaryolar çıkar. Rapor "ÇEVRİMDIŞI ... LLM kullanılmadı" yazar.
+- **ÇEVRİMDIŞI (varsayılan):** `AI_API_KEY` ve `AI_BASE_URL` tanımlı değilse (ya da LLM'e ulaşılamazsa) kural tabanlı senaryolar kullanılır. Bu senaryolar elle yazıldı; her biri bir gereksinim maddesine bağlıdır: sınır değerler (ör. tam 1,0 kg = 65 TL, 1,4 kg = 80 TL, tam 30 kg kabul/30 kg üstü ret), yetki matrisi (anonim/müşteri/görevli/yönetici), gizlilik/maskeleme ve sağlamlık (bozuk girdi). Her koşuda aynı senaryolar çalışır. Rapor "ÇEVRİMDIŞI ... LLM kullanılmadı" yazar.
 - **LLM:** Anahtar veya `AI_BASE_URL` verilirse OpenAI uyumlu `POST {AI_BASE_URL}/chat/completions` çağrılır (Groq, Ollama, OpenRouter vb.). LLM'den gelen JSON **şemaya göre doğrulanır** (`SenaryoAyristirici`): eksik alan, bilinmeyen yöntem, mutlak/şüpheli URL, geçersiz durum kodu, bilinmeyen `FR-` kimliği, yinelenen id vb. durumda senaryo geçersiz sayılır ve raporda nedeniyle listelenir. Geçerli LLM senaryoları, deterministik çevrimdışı taban setle **birlikte** çalıştırılır (LLM yanıt vermese bile aşama anlamlı kalır).
 - LLM yapılandırılmış ama çağrı başarısızsa çevrimdışı moda düşülür ve nedeni rapora yazılır.
 - Dil modelinden hiç geçerli senaryo gelmezse rapor başında **UYARI** satırı çıkar ve GitHub koşusunda uyarı görünür; aşama kalmaz.
@@ -68,8 +68,18 @@ Bir gereksinim, test sınıf/metot adında kimliği (`FR-05`/`fr05`) ya da `anah
 - Üretilen senaryo: 41 | Geçen: 41 | Kalan: 0 | Uyarı: 0
 - Beklenmeyen davranış: 0
 ...
-## Mevcut testlerdeki eksikler: Kapsanan gereksinim 20 / 26 (FR-02, FR-03, FR-09, FR-12, FR-20, FR-22 için test önerisi)
+## Mevcut testlerdeki eksikler: Kapsanan gereksinim 26 / 26
+## Eksik test: dokunulmayan uç noktalar: 21 / 21 uca dokunuluyor
 ```
+
+## Eksik test analizi
+
+İki ayrı bakış vardır; ikisi de pipeline'ı durdurmaz.
+
+1. **Uç nokta:** `WebSunucu` içindeki `rota(...)` satırları, `integration/` testlerinin yaptığı çağrılarla karşılaştırılır. Hiç çağrılmayan uç "Eksik test" olarak listelenir. Yalnız çağrıya bakar, cevabın doğrulanmasına bakmaz; Selenium istekleri sayılmaz.
+2. **Gereksinim:** test adlarında FR kimliği ya da anahtar kelime aranır. Gevşek bir eşleştirmedir.
+
+Dil modelinin yazdığı neden ve eksik test yorumları raporda **doğrulanmadı** diye etiketlenir. Modelin yazdığı "cevapta bulunmamalı" metni de beklenti sayılır (UYARI); ajanın kendi sızıntı kontrolleri hata olmaya devam eder.
 
 ## Genişletme
 

@@ -85,7 +85,7 @@ public class SenaryoCalistirici {
                 String ozet = ozet(govde);
                 log.add("#" + no + " " + adim.yontem() + " " + yol + " [" + kullanici + "] -> " + yanit.statusCode()
                     + " " + ozet);
-                genelDenetim(adim, yanit, govde, kullanici, no, ihlaller, bulgular);
+                genelDenetim(adim, yanit, govde, kullanici, "llm".equals(senaryo.kaynak()), no, ihlaller, bulgular);
                 if (yanit.statusCode() != adim.beklenenKod()) {
                     String m = "beklenen kod " + adim.beklenenKod() + ", gelen " + yanit.statusCode();
                     ihlaller.add(m);
@@ -154,7 +154,7 @@ public class SenaryoCalistirici {
     }
 
     private void genelDenetim(Senaryo.Adim adim, HttpResponse<String> yanit, String govde, String kullanici,
-                              int no, List<String> ihlaller, List<Bulgu> bulgular) {
+                              boolean modelSenaryosu, int no, List<String> ihlaller, List<Bulgu> bulgular) {
         int kod = yanit.statusCode();
         if (kod >= 500 && adim.beklenenKod() != kod) {
             String m = "sunucu hatası " + kod;
@@ -186,7 +186,8 @@ public class SenaryoCalistirici {
             if (!y.isEmpty() && govde.contains(y)) {
                 String m = "yanıtta bulunmaması gereken metin: \"" + y + "\"";
                 ihlaller.add(m);
-                bulgular.add(new Bulgu("SIZINTI", no, m));
+                // Yasak metni model seçtiyse bu onun beklentisidir; ajanın kendi sızıntı kontrolleri yukarıdadır.
+                bulgular.add(new Bulgu(modelSenaryosu ? "BEKLENTI" : "SIZINTI", no, m));
             }
         }
         String tip = yanit.headers().firstValue("Content-Type").orElse("");

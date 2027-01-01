@@ -107,7 +107,7 @@ public class LlmIstemcisi implements SenaryoUretici {
     private String sohbet(String sistem, String kullanici, boolean jsonModu) throws Exception {
         ObjectNode govde = JSON.createObjectNode();
         govde.put("model", model);
-        govde.put("temperature", 0.2);
+        govde.put("temperature", 0);
         govde.put("max_completion_tokens", CEVAP_SINIRI);
         if (jsonModu) govde.putObject("response_format").put("type", "json_object");
         if (dusunme != null) govde.put("reasoning_effort", dusunme);

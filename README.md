@@ -1,5 +1,41 @@
 # TK Mağaza ve Kargo Takip
 
+## Yazılım Doğrulama ve Geçerleme: test otomasyonu ve CI/CD
+
+Bu depo, aşağıdaki NYP projesinin üstüne kurulan web arayüzünü, test aşamalarını ve CI/CD hattını içerir.
+
+### Hat
+
+`Code Commit -> Unit Test -> Integration Test -> E2E Test -> AI Agent Test -> Deploy` (GitHub Actions, [ci-cd.yml](.github/workflows/ci-cd.yml)). Bir aşama kalırsa sonrakiler çalışmaz. Deploy yalnız `main` dalında çalışır: Docker imajı sağlık kontrolünü geçerse ghcr.io'ya gönderilir, sonra oradan çekilip yeniden kontrol edilir.
+
+### Test aşamaları
+
+| Aşama | Komut | Araçlar | Test sayısı |
+|---|---|---|---|
+| Birim | `mvn test` | JUnit 5, Mockito, AssertJ, POI | 732 |
+| Entegrasyon | `mvn verify -Pintegration` | gerçek HTTP sunucusu | 70 |
+| E2E | `mvn verify -Pe2e` | Selenium, Chrome | 41 |
+| AI Agent | `mvn verify -Pai-agent` | ajan ve kendi testleri | 29 |
+
+### AI Agent
+
+Ajan [gereksinimleri](docs/gereksinimler.md) okur, senaryoları çalışan uygulamada dener ve `target/ai-agent-report.md` raporunu yazar. Senaryoların iki kaynağı vardır: elle yazılmış 41 kural tabanlı senaryo ve dil modelinin gereksinimlerden ürettiği senaryolar (varsayılan: Groq `openai/gpt-oss-120b`; yerelde Ollama). Anahtar yoksa yalnız kural tabanlılar çalışır ve rapor uyarır. Model yanlış beklenti yazabildiği için, yalnız beklentisi tutmayan model senaryosu UYARI sayılır. Ayrıntılar: [ai-agent.md](docs/testler/ai-agent.md), [ci-cd.md](docs/ci-cd.md).
+
+### Nasıl çalıştırılır
+
+Java 21, Maven ve E2E için Chrome gerekir.
+
+```bash
+mvn -DskipTests package
+java -jar target/tk-kargo.jar      # http://127.0.0.1:8080/
+```
+
+Modelli ajan koşusu için `AI_API_KEY` (Groq) ortam değişkenini verin.
+
+---
+
+## Nesneye Yönelik Programlama Laboratuvarı
+
 Java 21 ile hazırlanmış iki çalışma biçimi vardır. Görsel uygulamada mağaza, sepet, cüzdan, envanter, gönderiler, görevli paneli ve Malatya haritası bulunur. Konsol uygulamasında bu işlemlerin metin tabanlı karşılıkları ve çizgisel takip bulunur. Konsolda alışveriş ve gönderi işlemleri için hesap girişi gerekir; kargo takibi girişsiz açılır. Her sınıf ayrı Java dosyasındadır.
 
 Bu proje Nesneye Yönelik Programlama Laboratuvarı için Taha Göktuğ Karaca ve Muhammed Faruk Çalışkan tarafından hazırlanmıştır. Ödevin istediği konsol tabanlı kargo takip ve yönetim sistemi ana uygulamadır. Swing arayüzü, mağaza ve harita gösterimi ek özelliklerdir.

@@ -23,7 +23,7 @@ Mock kullanılmaz; her test gerçek nesneleri ve gerçek HTTP/dosya sistemini ku
 | `VeriDeposuEntegrasyonIT` | 7 | Web ile yapılan işlemlerin kaydet/yükle sonrası birebir aynı olması (sipariş, kargo, takip kodu, bakiye, envanter, bildirim, sayaçlar), yükleme sonrası akışın sürmesi, dosya yoksa varsayılan veri, bozuk/boş/kesik/yanlış tür dosyalarda `IOException` ve dosyanın değişmemesi, geçici dosya bırakmama, bağımsız kopya |
 | `KonsolServisEntegrasyonIT` | 13 | İade zinciri (teslim → iade talebi → kabul → dönüş kargosu → teslim → cüzdan iadesi), iade reddi ve ön koşulları, karşı ödemeli gönderi (alıcı onayı → görevli kabulü → teslim, alıcı/görevli reddi), şubeden teslim tercihi, `UcretHesaplayici` sınırları, `KisiselBilgiMaskeleyici`, hesap yönetimi |
 
-Toplam: 70 test (67 çalışan, 3 bilinen üretim hatası için `@Disabled`).
+Toplam: 70 test, hepsi çalışıyor (atlanan yok).
 
 ## HTTP durum kodu tablosu
 
@@ -38,11 +38,11 @@ Toplam: 70 test (67 çalışan, 3 bilinen üretim hatası için `@Disabled`).
 | 405 | Yöntem desteklenmiyor + `Allow` | `POST /api/saglik` (`GET`), `GET /api/giris` (`POST`), `PUT /api/sepet` (`GET, POST`), `GET /api/sepet/1` (`DELETE`), `POST /` (`GET`) |
 | 409 | Durum çakışması | İkinci kabul/red, kabul edilmiş siparişi reddetme, teslim edilmiş kargoyu ilerletme, tekrar "teslim edilemedi" |
 
-## Bilinen üretim hataları (testler `@Disabled`, beklenen doğru davranışla yazılmıştır)
+## Testlerin bulduğu üretim hataları (düzeltildi, testleri artık çalışıyor)
 
-1. **Kargo ücreti kayan nokta hatası** (`SiparisAkisiIT.tamUcKilogramSepetiIcinKargoUcreti95Tl`): 3 Sırt Çantası + 1 Termos tam 3,0 kg'dır (95 TL beklenir), ancak `Sepet.getAgirlikKg()` double toplamı `3.0000000000000004` verdiği için `Math.ceil` 4 kg'a yuvarlar ve 110 TL hesaplanır. Taramada 116 ürün kombinasyonu etkileniyor.
-2. **Locale'e bağımlı küçük harfe çevirme** (`KonsolServisEntegrasyonIT.kullaniciAdiLocaleBagimsizBuyukKucukHarfeDuyarsizdir`): `HesapServisi` `toLowerCase()`'i `Locale.ROOT` olmadan kullanır; tr-TR JVM'de `I` → `ı` olur (`ISIK_1` kullanıcısı hiç giriş yapamaz, `girisYap("ISIK_1")` hatalı döner).
-3. **Dosya tutamacı sızıntısı** (`VeriDeposuEntegrasyonIT.bozukDosyaSonradanSaglamKayitlaOnarilabilir`): `VeriDeposu.yukle()` içinde `new ObjectInputStream(Files.newInputStream(...))` yapıcısı bozuk başlıkta hata fırlatınca alttaki akış kapanmaz; Windows'ta sonraki `kaydet()` `AccessDeniedException` verir.
+1. **Kargo ücreti kayan nokta hatası** (`SiparisAkisiIT.tamUcKilogramSepetiIcinKargoUcreti95Tl`): 3 Sırt Çantası + 1 Termos tam 3,0 kg'dır (95 TL beklenir), ancak `Sepet.getAgirlikKg()` double toplamı `3.0000000000000004` verdiği için `Math.ceil` 4 kg'a yuvarlayıp 110 TL hesaplıyordu. İlk taramada 116 ürün kombinasyonu etkileniyordu.
+2. **Locale'e bağımlı küçük harfe çevirme** (`KonsolServisEntegrasyonIT.kullaniciAdiLocaleBagimsizBuyukKucukHarfeDuyarsizdir`): `HesapServisi` `toLowerCase()`'i `Locale.ROOT` olmadan kullanıyordu; tr-TR JVM'de `I` → `ı` oluyor ve `ISIK_1` kullanıcısı giriş yapamıyordu.
+3. **Dosya tutamacı sızıntısı** (`VeriDeposuEntegrasyonIT.bozukDosyaSonradanSaglamKayitlaOnarilabilir`): `VeriDeposu.yukle()` içinde `new ObjectInputStream(Files.newInputStream(...))` yapıcısı bozuk başlıkta hata fırlatınca alttaki akış kapanmıyordu; Windows'ta sonraki `kaydet()` `AccessDeniedException` veriyordu.
 
 ## Gözlemler (hata sayılmadı)
 
