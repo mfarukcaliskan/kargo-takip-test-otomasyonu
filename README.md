@@ -2,7 +2,7 @@
 
 Yazılım Doğrulama ve Geçerleme dersi projesi. Java 21 ile yazılmış bir mağaza ve kargo takip web uygulaması, dört test aşaması ve GitHub Actions üzerinde çalışan bir CI/CD hattı içerir.
 
-Uygulamada müşteri alışveriş yapıp kargosunu izler, görevli siparişi onaylayıp kargo durumunu günceller, yönetici bakiye yükler. Web katmanı JDK'nın kendi HTTP sunucusunu kullanır (`WebSunucu`); ana kodda dış kütüphane yoktur.
+Uygulamada müşteri alışveriş yapıp kargosunu izler, görevli siparişi onaylayıp kargo durumunu günceller, yönetici bakiye yükler (yalnız API ile, `POST /api/yonetici/bakiye`; web arayüzünde ekranı yoktur). Web katmanı JDK'nın kendi HTTP sunucusunu kullanır (`WebSunucu`); ana kodda dış kütüphane yoktur.
 
 **Veritabanı yoktur.** Web uygulaması veriyi bellekte tutar ve yeniden başlayınca örnek verilere döner. Dosyaya kayıt yalnız konsol sürümündedir (`VeriDeposu`, `veri/kayit.dat`); entegrasyon testleri bu dosya katmanını ayrıca sınar.
 
@@ -21,7 +21,7 @@ Deploy yalnız `main` dalında çalışır: Docker imajı derlenir, `/api/saglik
 | Birim | `mvn test` | Ücret, sepet, cüzdan, kargo durum geçişleri, maskeleme, hesap (JUnit 5, Mockito, AssertJ, Excel kaynaklı parametreli testler) | 732 |
 | Entegrasyon | `mvn verify -Pintegration` | Gerçek HTTP sunucusu üzerinden API ve sipariş akışı, eş zamanlılık, konsol ile servisler, dosyaya kaydetme ve geri yükleme | 70 |
 | E2E | `mvn verify -Pe2e` | Selenium ve Chrome ile giriş, mağaza, girişsiz takip, görevli ekranı, yetki, uçtan uca iş akışı | 41 |
-| AI Agent | `mvn verify -Pai-agent` | Ajanın senaryo koşusu ve ajanın kendi mantık testleri | 35 |
+| AI Agent | `mvn verify -Pai-agent` | Ajanın senaryo koşusu ve ajanın kendi mantık testleri | 37 |
 
 ## AI Agent ne yapıyor
 

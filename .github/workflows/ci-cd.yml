@@ -32,12 +32,14 @@ jobs:
       - name: Kapsam verisini sonraki asamaya aktar
         uses: actions/upload-artifact@v4
         with:
+          overwrite: true
           name: jacoco-exec-1
           path: target/jacoco.exec
       - name: Surefire raporlarini yukle
         if: always()
         uses: actions/upload-artifact@v4
         with:
+          overwrite: true
           name: unit-test-reports
           path: target/surefire-reports
           if-no-files-found: ignore
@@ -64,12 +66,14 @@ jobs:
       - name: Kapsam verisini sonraki asamaya aktar
         uses: actions/upload-artifact@v4
         with:
+          overwrite: true
           name: jacoco-exec-2
           path: target/jacoco.exec
       - name: Failsafe raporlarini yukle
         if: always()
         uses: actions/upload-artifact@v4
         with:
+          overwrite: true
           name: integration-test-reports
           path: |
             target/failsafe-reports
@@ -103,12 +107,14 @@ jobs:
       - name: Kapsam verisini sonraki asamaya aktar
         uses: actions/upload-artifact@v4
         with:
+          overwrite: true
           name: jacoco-exec-3
           path: target/jacoco.exec
       - name: Failsafe raporlarini ve ekran goruntulerini yukle
         if: always()
         uses: actions/upload-artifact@v4
         with:
+          overwrite: true
           name: e2e-test-reports
           path: |
             target/failsafe-reports
@@ -161,6 +167,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
+          overwrite: true
           name: jacoco-report
           path: target/site/jacoco
           if-no-files-found: ignore
@@ -168,6 +175,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
+          overwrite: true
           name: ai-agent-report
           path: |
             target/ai-agent-report.md

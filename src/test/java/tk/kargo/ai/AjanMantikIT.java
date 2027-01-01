@@ -316,6 +316,28 @@ class AjanMantikIT {
     }
 
     @Test
+    void modelSenaryosundakiSizintiKirmizidir() throws Exception {
+        AjanRaporu r = modelSenaryosuSonucu(200, "{\"cerez\":\"TKOTURUM\"}", 200);
+        assertThat(r.uyarilar()).isEmpty();
+        assertThat(r.basarili()).isFalse();
+    }
+
+    @Test
+    void yanlisBeklentiIleSunucuHatasiBirlikteyseKirmizidir() throws Exception {
+        String taban = sahteSunucu(new CopyOnWriteArrayList<>(), y -> y.yol().equals("/api/a")
+            ? new Object[]{200, "{}"} : new Object[]{500, "{\"hata\":\"x\"}"});
+        Senaryo s = new Senaryo("LLM-51", "b", "FR-21", "anonim",
+            List.of(adim("GET", "/api/a", 404), adim("GET", "/api/b", 200)), "llm");
+        AjanRaporu r = new AjanRaporu();
+        r.sonuclar.add(new SenaryoCalistirici().calistir(s, taban));
+
+        assertThat(r.sonuclar.get(0).bulgular()).extracting(SenaryoCalistirici.Bulgu::tur)
+            .contains("SUNUCU_HATASI", "BEKLENMEYEN_KOD");
+        assertThat(r.uyarilar()).isEmpty();
+        assertThat(r.basarili()).isFalse();
+    }
+
+    @Test
     void modelinYanlisKodBeklentisiUyariKalir() throws Exception {
         AjanRaporu r = modelSenaryosuSonucu(200, "{}", 404);
         assertThat(r.uyarilar()).hasSize(1);
