@@ -268,12 +268,57 @@ class AjanMantikIT {
     }
 
     @Test
-    void llmeUlasilamazsaCevrimdisiModaDuserVeNedeniYazar(@TempDir Path tmp) throws Exception {
-        String taban = sahteSunucu(new CopyOnWriteArrayList<>(), y -> new Object[]{500, "{\"error\":\"boom\"}"});
-        AjanRaporu r = ajan(tmp, Map.of("AI_BASE_URL", taban, "AI_API_KEY", "k")).calistir();
-        assertThat(r.mod).isEqualTo("CEVRIMDISI");
-        assertThat(String.join(" ", r.modNotlari)).contains("kullanılamadı").contains("LLM HTTP 500")
-            .contains("ÇEVRİMDIŞI moda düşüldü");
+    void modeleUcDenemedeUlasilamazsaAsamaKirmiziOlurAmaRaporYazilir(@TempDir Path tmp) throws Exception {
+        List<Yakalanan> kayit = new CopyOnWriteArrayList<>();
+        String taban = sahteSunucu(kayit, y -> new Object[]{500, "{\"error\":\"boom\"}"});
+        AjanRaporu r = ajan(tmp, Map.of("AI_BASE_URL", taban, "AI_API_KEY", "k", "AI_BEKLEME_MS", "0")).calistir();
+
+        assertThat(kayit).hasSize(3);
+        assertThat(r.basarili()).isFalse();
+        assertThat(r.sonuclar).isNotEmpty();
+        assertThat(String.join(" ", r.modNotlari)).contains("3 denemede").contains("LLM HTTP 500");
+        assertThat(Files.readString(tmp.resolve("ai-agent-report.md"))).contains("BAŞARISIZ").contains("ulaşılamadı");
+    }
+
+    @Test
+    void modelUcuncuDenemedeCevapVerirseAsamaGecer(@TempDir Path tmp) throws Exception {
+        List<Yakalanan> kayit = new CopyOnWriteArrayList<>();
+        String taban = sahteSunucu(kayit, y -> kayit.size() < 3
+            ? new Object[]{429, "{\"error\":\"rate limit\"}"}
+            : new Object[]{200, sohbetYaniti("[" + GECERLI_SENARYO + "]")});
+        AjanRaporu r = ajan(tmp, Map.of("AI_BASE_URL", taban, "AI_BEKLEME_MS", "0")).calistir();
+
+        assertThat(kayit).hasSize(3);
+        assertThat(r.mod).isEqualTo("LLM");
+        assertThat(r.llmSenaryoSayisi).isEqualTo(1);
+        assertThat(r.basarili()).as(RaporYazici.markdown(r)).isTrue();
+    }
+
+    private AjanRaporu modelSenaryosuSonucu(int sunucuKodu, String govde, int beklenenKod, String... tur) throws Exception {
+        String taban = sahteSunucu(new CopyOnWriteArrayList<>(), y -> tur.length == 0
+            ? new Object[]{sunucuKodu, govde} : new Object[]{sunucuKodu, govde, tur[0]});
+        Senaryo s = new Senaryo("LLM-50", "b", "FR-21", "anonim",
+            List.of(adim("GET", "/api/saglik", beklenenKod)), "llm");
+        AjanRaporu r = new AjanRaporu();
+        r.sonuclar.add(new SenaryoCalistirici().calistir(s, taban));
+        return r;
+    }
+
+    @Test
+    void modelSenaryosundaSunucuHatasiBeklenseBileKirmizidir() throws Exception {
+        assertThat(modelSenaryosuSonucu(500, "{\"hata\":\"x\"}", 500).basarili()).isFalse();
+        assertThat(modelSenaryosuSonucu(500, "{\"hata\":\"x\"}", 200).basarili()).isFalse();
+    }
+
+    @Test
+    void modelSenaryosundaJsonOlmayanApiCevabiKirmizidir() throws Exception {
+        assertThat(modelSenaryosuSonucu(200, "duz metin", 200, "text/plain").basarili()).isFalse();
+    }
+
+    @Test
+    void modelinYanlisKodBeklentisiUyariKalir() throws Exception {
+        AjanRaporu r = modelSenaryosuSonucu(200, "{}", 404);
+        assertThat(r.uyarilar()).hasSize(1);
         assertThat(r.basarili()).isTrue();
     }
 

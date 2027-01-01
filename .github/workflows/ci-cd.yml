@@ -29,6 +29,11 @@ jobs:
           cache: maven
       - name: Birim testleri
         run: mvn -B test
+      - name: Kapsam verisini sonraki asamaya aktar
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-exec-1
+          path: target/jacoco.exec
       - name: Surefire raporlarini yukle
         if: always()
         uses: actions/upload-artifact@v4
@@ -49,8 +54,18 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Onceki asamalarin kapsam verisini indir
+        uses: actions/download-artifact@v4
+        with:
+          name: jacoco-exec-1
+          path: target
       - name: Entegrasyon testleri
         run: mvn -B verify -Pintegration
+      - name: Kapsam verisini sonraki asamaya aktar
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-exec-2
+          path: target/jacoco.exec
       - name: Failsafe raporlarini yukle
         if: always()
         uses: actions/upload-artifact@v4
@@ -73,6 +88,11 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Onceki asamalarin kapsam verisini indir
+        uses: actions/download-artifact@v4
+        with:
+          name: jacoco-exec-2
+          path: target
       # ubuntu-latest imajinda Google Chrome ve ChromeDriver hazir gelir; Selenium Manager gerekirse tamamlar.
       - name: Chrome surumu
         run: google-chrome --version
@@ -80,6 +100,11 @@ jobs:
         run: mvn -B verify -Pe2e
         env:
           CI: 'true'
+      - name: Kapsam verisini sonraki asamaya aktar
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-exec-3
+          path: target/jacoco.exec
       - name: Failsafe raporlarini ve ekran goruntulerini yukle
         if: always()
         uses: actions/upload-artifact@v4
@@ -103,6 +128,11 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Onceki asamalarin kapsam verisini indir
+        uses: actions/download-artifact@v4
+        with:
+          name: jacoco-exec-3
+          path: target
       # LLM ayarlari opsiyoneldir. Tanimli degilse (veya fork PR'larinda secret gelmezse) ajan
       # CEVRIMDISI modda calisir ve raporda bunu acikca belirtir.
       - name: AI Agent testleri
@@ -119,6 +149,21 @@ jobs:
           else
             echo "AI Agent raporu uretilmedi (ajan baslamadan hata verdi)." >> "$GITHUB_STEP_SUMMARY"
           fi
+      - name: Kapsam ozetini yaz (dort test asamasinin toplami)
+        if: always()
+        run: |
+          if [ -f target/site/jacoco/jacoco.csv ]; then
+            awk -F, 'NR>1 {ik+=$4; ic+=$5; dk+=$6; dc+=$7; sk+=$8; sc+=$9}
+              END {printf "### JaCoCo kapsami\n- Satir: %%%.1f\n- Dal: %%%.1f\n- Komut: %%%.1f\n", 100*sc/(sk+sc), 100*dc/(dk+dc), 100*ic/(ik+ic)}' \
+              target/site/jacoco/jacoco.csv >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: JaCoCo raporunu yukle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: target/site/jacoco
+          if-no-files-found: ignore
       - name: AI Agent raporunu ve test raporlarini yukle
         if: always()
         uses: actions/upload-artifact@v4

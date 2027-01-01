@@ -17,9 +17,9 @@ Kod: `src/test/java/tk/kargo/ai/` (paket `tk.kargo.ai`). Giriş testi `AiAgentIT
 
 ## Modlar
 
-- **ÇEVRİMDIŞI (varsayılan):** `AI_API_KEY` ve `AI_BASE_URL` tanımlı değilse (ya da LLM'e ulaşılamazsa) kural tabanlı senaryolar kullanılır. Bu senaryolar elle yazıldı; her biri bir gereksinim maddesine bağlıdır: sınır değerler (ör. tam 1,0 kg = 65 TL, 1,4 kg = 80 TL, tam 30 kg kabul/30 kg üstü ret), yetki matrisi (anonim/müşteri/görevli/yönetici), gizlilik/maskeleme ve sağlamlık (bozuk girdi). Her koşuda aynı senaryolar çalışır. Rapor "ÇEVRİMDIŞI ... LLM kullanılmadı" yazar.
+- **ÇEVRİMDIŞI (varsayılan):** `AI_API_KEY` ve `AI_BASE_URL` tanımlı değilse kural tabanlı senaryolar kullanılır. Bu senaryolar elle yazıldı; her biri bir gereksinim maddesine bağlıdır: sınır değerler (ör. tam 1,0 kg = 65 TL, 1,4 kg = 80 TL, tam 30 kg kabul/30 kg üstü ret), yetki matrisi (anonim/müşteri/görevli/yönetici), gizlilik/maskeleme ve sağlamlık (bozuk girdi). Her koşuda aynı senaryolar çalışır. Rapor "ÇEVRİMDIŞI ... LLM kullanılmadı" yazar.
 - **LLM:** Anahtar veya `AI_BASE_URL` verilirse OpenAI uyumlu `POST {AI_BASE_URL}/chat/completions` çağrılır (Groq, Ollama, OpenRouter vb.). LLM'den gelen JSON **şemaya göre doğrulanır** (`SenaryoAyristirici`): eksik alan, bilinmeyen yöntem, mutlak/şüpheli URL, geçersiz durum kodu, bilinmeyen `FR-` kimliği, yinelenen id vb. durumda senaryo geçersiz sayılır ve raporda nedeniyle listelenir. Geçerli LLM senaryoları, deterministik çevrimdışı taban setle **birlikte** çalıştırılır (LLM yanıt vermese bile aşama anlamlı kalır).
-- LLM yapılandırılmış ama çağrı başarısızsa çevrimdışı moda düşülür ve nedeni rapora yazılır.
+- LLM yapılandırılmış ama senaryo isteği 3 denemede de başarısızsa aşama **kalır**. Taban senaryolar yine çalışır ve neden rapora yazılır. Denemeler arası bekleme `AI_BEKLEME_MS` (varsayılan 5000) ile uzayarak artar.
 - Dil modelinden hiç geçerli senaryo gelmezse rapor başında **UYARI** satırı çıkar ve GitHub koşusunda uyarı görünür; aşama kalmaz.
 
 | Ortam değişkeni | Varsayılan | Açıklama |
@@ -30,7 +30,7 @@ Kod: `src/test/java/tk/kargo/ai/` (paket `tk.kargo.ai`). Giriş testi `AiAgentIT
 | `AI_REASONING_EFFORT` | `gpt-oss` için `low`, diğerlerinde yok | Düşünen yerel modellerde (ör. `qwen3.5:4b`) `none` verin |
 | `AI_LLM_SIKI` | `false` | `true` ise LLM senaryolarındaki beklenti uyuşmazlığı da hata sayılır |
 
-Varsayılan (katı olmayan) modda, LLM kaynaklı bir senaryo yalnızca **beklenti uyuşmazlığıyla** (yanlış durum kodu/alan) kalırsa `UYARI` sayılır; çünkü model beklentiyi yanlış tahmin etmiş olabilir. 5xx, sızıntı ve yığın izi her zaman hatadır ve pipeline'ı durdurur. Çevrimdışı taban senaryolar her zaman katıdır.
+Varsayılan (katı olmayan) modda, LLM kaynaklı bir senaryo yalnızca **beklenti uyuşmazlığıyla** (yanlış durum kodu/alan) kalırsa `UYARI` sayılır; çünkü model beklentiyi yanlış tahmin etmiş olabilir. 5xx (model beklese bile), sızıntı, yığın izi, JSON olmayan API cevabı ve yapılamayan istek her zaman hatadır ve pipeline'ı durdurur. Çevrimdışı taban senaryolar her zaman katıdır.
 
 Senaryo isteği JSON modunda (`response_format`) ve 4096 cevap sınırıyla gider; cevabın `finish_reason` değeri rapora yazılır.
 

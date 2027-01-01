@@ -1,143 +1,90 @@
-# TK Mağaza ve Kargo Takip
+# TK Mağaza ve Kargo Takip: test otomasyonu ve CI/CD
 
-## Yazılım Doğrulama ve Geçerleme: test otomasyonu ve CI/CD
+Yazılım Doğrulama ve Geçerleme dersi projesi. Java 21 ile yazılmış bir mağaza ve kargo takip web uygulaması, dört test aşaması ve GitHub Actions üzerinde çalışan bir CI/CD hattı içerir.
 
-Bu depo, aşağıdaki NYP projesinin üstüne kurulan web arayüzünü, test aşamalarını ve CI/CD hattını içerir.
+Uygulamada müşteri alışveriş yapıp kargosunu izler, görevli siparişi onaylayıp kargo durumunu günceller, yönetici bakiye yükler. Web katmanı JDK'nın kendi HTTP sunucusunu kullanır (`WebSunucu`); ana kodda dış kütüphane yoktur.
 
-### Hat
+**Veritabanı yoktur.** Web uygulaması veriyi bellekte tutar ve yeniden başlayınca örnek verilere döner. Dosyaya kayıt yalnız konsol sürümündedir (`VeriDeposu`, `veri/kayit.dat`); entegrasyon testleri bu dosya katmanını ayrıca sınar.
 
-`Code Commit -> Unit Test -> Integration Test -> E2E Test -> AI Agent Test -> Deploy` (GitHub Actions, [ci-cd.yml](.github/workflows/ci-cd.yml)). Bir aşama kalırsa sonrakiler çalışmaz. Deploy yalnız `main` dalında çalışır: Docker imajı sağlık kontrolünü geçerse ghcr.io'ya gönderilir, sonra oradan çekilip yeniden kontrol edilir.
+## Pipeline
 
-### Test aşamaları
+`Code Commit -> Unit Test -> Integration Test -> E2E Test -> AI Agent Test -> Deploy` ([ci-cd.yml](.github/workflows/ci-cd.yml))
 
-| Aşama | Komut | Araçlar | Test sayısı |
+Her push ve pull request hattı başlatır. Bir aşama kalırsa sonrakiler çalışmaz ve deploy edilmez. Raporlar her koşuda artifact olarak yüklenir.
+
+Deploy yalnız `main` dalında çalışır: Docker imajı derlenir, `/api/saglik` kontrolünü geçerse ghcr.io'ya gönderilir, oradan çekilip yeniden kontrol edilir, sonra `latest` etiketi güncellenir. Sürekli açık bir canlı sunucu yoktur (`RENDER_DEPLOY_HOOK` tanımlanırsa Render tetiklenir). Ayrıntılar: [docs/ci-cd.md](docs/ci-cd.md).
+
+## Test aşamaları
+
+| Aşama | Komut | Ne sınanır | Test sayısı |
 |---|---|---|---|
-| Birim | `mvn test` | JUnit 5, Mockito, AssertJ, POI | 732 |
-| Entegrasyon | `mvn verify -Pintegration` | gerçek HTTP sunucusu | 70 |
-| E2E | `mvn verify -Pe2e` | Selenium, Chrome | 41 |
-| AI Agent | `mvn verify -Pai-agent` | ajan ve kendi testleri | 29 |
+| Birim | `mvn test` | Ücret, sepet, cüzdan, kargo durum geçişleri, maskeleme, hesap (JUnit 5, Mockito, AssertJ, Excel kaynaklı parametreli testler) | 732 |
+| Entegrasyon | `mvn verify -Pintegration` | Gerçek HTTP sunucusu üzerinden API ve sipariş akışı, eş zamanlılık, konsol ile servisler, dosyaya kaydetme ve geri yükleme | 70 |
+| E2E | `mvn verify -Pe2e` | Selenium ve Chrome ile giriş, mağaza, girişsiz takip, görevli ekranı, yetki, uçtan uca iş akışı | 41 |
+| AI Agent | `mvn verify -Pai-agent` | Ajanın senaryo koşusu ve ajanın kendi mantık testleri | 35 |
 
-### AI Agent
+## AI Agent ne yapıyor
 
-Ajan [gereksinimleri](docs/gereksinimler.md) okur, senaryoları çalışan uygulamada dener ve `target/ai-agent-report.md` raporunu yazar. Senaryoların iki kaynağı vardır: elle yazılmış 41 kural tabanlı senaryo ve dil modelinin gereksinimlerden ürettiği senaryolar (varsayılan: Groq `openai/gpt-oss-120b`; yerelde Ollama). Anahtar yoksa yalnız kural tabanlılar çalışır ve rapor uyarır. Model yanlış beklenti yazabildiği için, yalnız beklentisi tutmayan model senaryosu UYARI sayılır. Ayrıntılar: [ai-agent.md](docs/testler/ai-agent.md), [ci-cd.md](docs/ci-cd.md).
+Kod: `src/test/java/tk/kargo/ai/`
 
-### Nasıl çalıştırılır
+1. [Gereksinim listesini](docs/gereksinimler.md) (26 madde) okur.
+2. Senaryo hazırlar: elle yazılmış 41 kural tabanlı senaryo her koşuda çalışır. Anahtar tanımlıysa dil modeli (CI'da Groq `openai/gpt-oss-120b`) gereksinimlerden ve kısa bir API özetinden ek senaryo üretir.
+3. Model cevabını şemaya göre doğrular; geçersiz senaryoyu nedeniyle raporlayıp eler.
+4. Her senaryoyu yeni açılan bir sunucuda HTTP ile çalıştırır; 5xx, yığın izi ve gizli veri sızıntısı arar.
+5. Dokunulmayan uç noktaları ve gereksinim kapsamını çıkarır, kalan senaryoların logunu ve olası nedenini yazar.
 
-Java 21, Maven ve E2E için Chrome gerekir.
+Rapor: `target/ai-agent-report.md` (CI'da koşu özetinde ve `ai-agent-report` artifact'inde).
+
+### Sınırları
+
+- Model yanlış beklenti yazabilir. Bu yüzden yalnız beklentisi (durum kodu ya da alan değeri) tutmayan model senaryosu hattı durdurmaz, **UYARI** olur. Bunun bedeli: model senaryosunun yakaladığı bir iş kuralı hatası da UYARI görünür. 5xx, yığın izi, veri sızıntısı, JSON olmayan API cevabı ve yapılamayan istek her zaman durdurur; kural tabanlı senaryolarda her tutarsızlık durdurur.
+- Modelin yazdığı "olası neden" doğrulanmış bir teşhis değildir; yanlış çıkabilir.
+- Eksik test analizi sezgiseldir: test adlarında gereksinim kimliği ve anahtar kelime arar, uç noktada yalnız çağrının varlığına bakar. Testin doğru şeyi sınadığını ölçmez.
+- Model senaryoları koşudan koşuya değişebilir.
+- Model tanımlı olduğu halde 3 denemede ulaşılamazsa AI Agent aşaması **kalır** ve deploy edilmez. Anahtar hiç tanımlı değilse (ör. fork PR’ları) yalnız kural tabanlı senaryolar çalışır, rapor bunu yazar ve aşama kalmaz.
+
+Ayrıntılar: [docs/testler/ai-agent.md](docs/testler/ai-agent.md).
+
+## Kod kapsamı (JaCoCo)
+
+Dört test aşamasının toplamı, 2 Ocak 2027 yerel ölçümü:
+
+| Ölçü | Kapsam |
+|---|---|
+| Satır | %43,5 |
+| Dal | %48,4 |
+| Komut | %43,1 |
+
+Toplamı düşüren, otomatik testi olmayan Swing masaüstü arayüzüdür. Bu sınıflar (ve `Main`) hesap dışı bırakılırsa satır kapsamı %70,4'tür. Eşik konmamıştır, yalnız raporlanır.
+
+Rapor: yerelde `target/site/jacoco/index.html`, CI'da `jacoco-report` artifact'i. Toplam sayı için aşamaları `clean` yapmadan art arda çalıştırın.
+
+## Nasıl çalıştırılır
+
+Java 21 ve Maven gerekir; E2E için ayrıca Chrome.
 
 ```bash
 mvn -DskipTests package
 java -jar target/tk-kargo.jar      # http://127.0.0.1:8080/
 ```
 
-Modelli ajan koşusu için `AI_API_KEY` (Groq) ortam değişkenini verin.
-
----
-
-## Nesneye Yönelik Programlama Laboratuvarı
-
-Java 21 ile hazırlanmış iki çalışma biçimi vardır. Görsel uygulamada mağaza, sepet, cüzdan, envanter, gönderiler, görevli paneli ve Malatya haritası bulunur. Konsol uygulamasında bu işlemlerin metin tabanlı karşılıkları ve çizgisel takip bulunur. Konsolda alışveriş ve gönderi işlemleri için hesap girişi gerekir; kargo takibi girişsiz açılır. Her sınıf ayrı Java dosyasındadır.
-
-Bu proje Nesneye Yönelik Programlama Laboratuvarı için Taha Göktuğ Karaca ve Muhammed Faruk Çalışkan tarafından hazırlanmıştır. Ödevin istediği konsol tabanlı kargo takip ve yönetim sistemi ana uygulamadır. Swing arayüzü, mağaza ve harita gösterimi ek özelliklerdir.
-
-## Neler yapıldı?
-
-- Gönderici ve alıcı bilgileriyle kargo oluşturma, benzersiz takip numarası, durum güncelleme ve saatli hareket geçmişi.
-- Müşteri, görevli ve yönetici rolleri; takip ayrıntıları için ayrı doğrulama kodu ve girişsiz görünümde kişisel bilgileri maskeleme.
-- Mağaza, sepet, ağırlığa göre kargo ücreti, sanal cüzdan, sipariş onayı, envanterden gönderi ve iade akışı.
-- Malatya içi kargonun konsolda çizgisel, görsel uygulamada harita ve hareketli araçla gösterimi. Konumlar görevli işlemleriyle ilerler.
-- Kargo fişi, bildirimler, teslimat tercihi, başarısız teslimat ve şubeden teslim alma.
-- Yerel kayıt dosyasıyla konsol verilerinin korunması ve önemli akışlar için JUnit testleri.
-
-Kaynak kod `src/main/java/tk/kargo/`, testler `src/test/java/tk/kargo/`, UML diyagramları `docs/UML.md`, `docs/UML.svg` ve `docs/UML.png` içindedir. Ödevin bilgilendirme ve grup formları `docs/` klasöründedir.
-
-## Çalıştırma
-
-Proje klasöründe:
+Docker ile:
 
 ```bash
-mkdir -p out
-javac -encoding UTF-8 -d out src/main/java/tk/kargo/*.java
-java -cp out tk.kargo.Main
+docker build -t tk-kargo . && docker run --rm -p 8080:8080 tk-kargo
 ```
 
-Konsol sürümü için:
+Tüm testler ve kapsam raporu:
 
 ```bash
-java -cp out tk.kargo.KonsolMain
+mvn clean test
+mvn verify -Pintegration
+mvn verify -Pe2e
+mvn verify -Pai-agent
 ```
 
-JUnit testlerini çalıştırmak için Java 21 ve Maven gerekir. macOS'ta:
+Modelli ajan koşusu için `AI_API_KEY` (Groq) ortam değişkenini verin. Yerel Ollama için `AI_BASE_URL=http://localhost:11434/v1` ve `AI_MODEL` yeterlidir.
 
-```bash
-JAVA_HOME="$(/usr/libexec/java_home -v 21)" mvn test
-```
+## Konsol ve masaüstü sürümü
 
-Testler konsol girişini, yeni kargo formundaki telefon ve adres kontrolünü, takip kodunu, sipariş ve teslimatı, iade ve karşı ödemeyi, ayrıca kayıt dosyasının yeniden açılmasını kapsar. Testler gerçek `veri/kayit.dat` dosyasını kullanmaz.
-
-Konsol açılışında `1` hesap girişini, `2` girişsiz kargo takibini açar. Takip bağlantısı `takip/TK-1003` biçimindedir. Bağlantıyı açılış ekranına yazabilir veya doğrudan şu komutu çalıştırabilirsiniz:
-
-```bash
-java -cp out tk.kargo.KonsolMain takip/TK-1003
-```
-
-Düz terminalde bağlantıya tıklama her cihazda desteklenmediği için bağlantı metni girilir veya komuta eklenir. Bu bağlantı bir internet adresi değildir. Doğru altı haneli doğrulama kodu girilmeden takip ayrıntıları gösterilmez. Üç yanlış denemeden sonra açılışa dönülür.
-
-Başlangıç hesapları: yönetici `admin`, görevli `faruk`, müşteri `taha`. Giriş bilgileri uygulama ekranında gösterilmez. Yönetici panelinden yeni müşteri veya görevli hesabı oluşturulabilir. Müşteri görsel uygulamada ürün alır, kendi siparişlerini ve bildirimlerini görür; takip ekranında yalnızca kendisine ait kargoları açabilir. Görevli siparişleri kabul veya reddeder, kargo durumunu günceller. Yönetici bunlara ek olarak kullanıcı oluşturur.
-
-Doğru girişten sonra yeşil başarı mesajı iki saniye gösterilir ve hesap rolüne uygun menü açılır.
-
-Müşteri girişinde kargolar otomatik listelenmez. Müşteri menüsünde `1` mağaza, `2` sepet, `3` siparişler, `4` envanter, `5` kargo gönderme, `6` gönderiler, `7` bildirimler, `8` cüzdan, `9` iadeler, `10` kargo fişi ve `11` teslimat tercihi bulunur. Sipariş, gönderi veya iade görevli tarafından kabul edilip kargo oluştuğunda bağlantı ve doğrulama kodu ilgili kayıtta ve bildirimde görünür. Bekleyen siparişte bağlantı yoktur. Görevlinin elle oluşturduğu kargoda bağlantı ile kod ekranda alıcıya iletilecek bilgi olarak gösterilir. Görevli panelinde `10` mağaza siparişlerini kabul veya reddetme işlemidir. Yönetici ayrıca kullanıcı oluşturabilir ve demo bakiye yükleyebilir. Gerçek terminalde parola yazılırken karakterler yıldız olarak görünür.
-
-Girişsiz takipte gönderici, alıcı ve teslim alan kişinin adındaki her kelimenin yalnızca ilk iki harfi görünür. Telefonun ilk iki rakamı ve adresin ilk iki harfi dışında kişisel bilgiler yıldızlanır. Tam ürün, ödeme bilgileri, ayrıntılı fiş ve dört haneli teslimat kodu gösterilmez. Kargonun durumu, çizgisel Malatya rotası, bulunduğu nokta, tahmini teslim ve saatli hareketleri görünür. Girişsiz takip yalnızca görüntüleme içindir; teslimat tercihi müşteri hesabından değiştirilir.
-
-Takip ayrıntısında tahmini teslim aralığı, saat ve konum içeren hareket geçmişi, başarısız teslimat denemesi ve teslim alan kişi görünür. Tahmin, kayıtlı aşamaya göre hesaplanan demo aralığıdır. Görevli dağıtımdayken teslim edilememe nedenini kaydedebilir. Bu durumda doğrudan teslim tamamlanamaz; önce `9` numaralı işlemden yeniden dağıtıma çıkarılması gerekir. Teslimi tamamlarken teslimat kodu ve teslim alan kişinin adı sorulur. Durum değişiklikleri müşterinin Bildirimlerim bölümüne düşer; bildirimler tek tek veya topluca okundu işaretlenebilir. Görsel uygulamada aynı bilgiler takip ekranında, teslimat işlemleri görevli panelinde yer alır.
-
-Müşteri takip doğrulama koduyla kargosunu açtıktan sonra, kargo dağıtım aşamasına gelmeden adrese teslim veya şubeden alma seçebilir. Şubeden alma seçilirse rota Malatya teslim şubesinde biter. Kargo şubeye ulaştığında üç günlük bekleme süresi başlar; kalan gün ve son alım zamanı takip ekranında görünür. Şubeden teslimde de dört haneli teslimat kodu gerekir. Teslim edilen kargoda teslim zamanı, teslim alan kişi, teslimat türü ve deneme sayısı tek bir özet olarak gösterilir. Bu bilgiler kargo fişinde de yer alır.
-
-Kargo fişi takip numarasını, gönderici ve alıcıyı, adresi, içeriği, ağırlığı, ücreti, ödeyen kişiyi, durumu, tahmini teslimi, teslim alanı ve hareketleri gösterir. Konsolda veya görsel takip ekranında `fisler/TK-....txt` dosyasına kaydedilebilir. Müşteri fişini görmek için kendi kargosunun takip doğrulama kodunu girmelidir.
-
-Teslim edilmiş mağaza siparişi için müşteri iade nedeni seçerek talep açabilir. Talep açıldığında ürünler geçici olarak envanterden ayrılır. Görevli reddederse ürünler geri gelir. Kabul ederse müşteri noktasından mağazaya dönen ayrı takip numaralı kargo oluşur. İade kargosu tamamlandığında siparişin ürün ve ilk kargo tutarı demo cüzdana geri yüklenir. Aynı sipariş için ikinci iade talebi açılamaz. Dönüş kargosunun ücretini mağaza karşılar; müşterinin cüzdanından yeni ücret alınmaz.
-
-Mağazada ürün adıyla arama yapılır, miktar seçilerek sepete eklenir. Sepet ürün tutarını, toplam ağırlığı, tek kargo ücretini ve genel toplamı gösterir. Sipariş onaylanınca tutar demo cüzdandan düşer. Yetersiz bakiye varsa sipariş oluşturulmaz. Görevli siparişi reddederse tutar iade edilir. Ürünler, kargo teslim edildiğinde müşterinin envanterine eklenir.
-
-Envanterdeki ürün, kayıtlı başka bir müşteriye gönderilebilir. Gönderici veya alıcı ödeme seçilebilir. Alıcı ödeyecekse önce kendi hesabından gönderiyi onaylar; yeterli bakiyesi yoksa onaylayamaz. Ardından görevli kargoyu kabul eder. Görevli veya alıcı reddederse ürün göndericinin envanterine döner ve tahsil edilmiş ücret iade edilir. Teslim edilen ürün alıcının envanterine geçer. Cüzdan ve ödemeler gerçek para içermez; tüm hareketler yerel demo kaydıdır.
-
-Yeni kargo oluştururken adlar, telefonlar, adres, içerik ve ağırlık kontrol edilir. Telefon `05` ile başlayan 11 haneli cep numarası olmalıdır; `+90` biçimi de kabul edilir. Adres en az 20 harf içermelidir. Ağırlık 0 ile 30 kg arasında olmalıdır. Kargo ücreti `50 TL + yukarı yuvarlanmış her kg için 15 TL` olarak hesaplanır. Örneğin 1,5 kg için 80 TL'dir. Kaydetmeden önce bilgiler ve ücret özetlenir; `E` kaydeder, `H` formu baştan açar, `0` iptal eder. Kayıt sonrasında alıcıya iletilmek üzere dört haneli teslimat kodu ve ayrı bir takip doğrulama kodu gösterilir.
-
-## Görsel uygulamayı deneme
-
-1. `taha` hesabıyla giriş yapıp ürün adıyla arama yapın, sepete ürün ekleyin ve Malatya adresiyle sipariş verin. Ürün, kargo ve genel toplamı kontrol edin.
-2. Çıkış yapıp `faruk` hesabıyla giriş yapın. Görevli panelinde siparişi kabul edin.
-3. `taha` hesabına dönüp Siparişlerim bölümünde siparişi ve takip numarasını, Bildirimlerim bölümünde görevli onayını görün.
-4. Takip numarasına tıklayıp sipariş bildirimindeki takip doğrulama kodunu girin. Haritada araba, kayıtlı son aşamaya kadar hareket eder.
-5. Görevli hesabında kargoyu teslimat kodu ve teslim alan kişinin adıyla tamamlayın. Ürün Taha'nın envanterine geçer.
-6. Yönetici hesabıyla ikinci bir müşteri oluşturun. Taha envanterindeki ürünü bu müşteriye gönderebilir; karşı ödeme seçilirse alıcı önce kendi hesabında onay verir.
-7. Dağıtım başlamadan takip ekranında "Şubeden alacağım" seçin. Görevli kargoyu şubeye taşıyınca kalan süreyi takip ekranında görün ve teslimat koduyla şubeden teslimi tamamlayın.
-8. Teslim edilmiş bir mağaza siparişi için İadelerim bölümünden talep açın. Görevli kabul edince dönüş kargosunu tamamlayın; iade tutarı cüzdanda görünür.
-
-Hazır takip numaraları `TK-1001` ve `TK-1002`'dir. Örnek teslimat kodları sırasıyla `1234` ve `5678`'dir. Görevli kargoyu "Dağıtımda" durumundan "Teslim edildi" durumuna geçirmek için doğru kodu girmelidir. Mağaza siparişlerinde kod müşterinin bildiriminde görünür.
-
-## Kapsam
-
-- Sipariş ve gönderiler yalnızca demo cüzdandaki sanal TL ile ödenir; gerçek ödeme veya banka bağlantısı yoktur.
-- Durumlar görevli tarafından değiştirilir. Haritadaki araba bu durumları canlandırır; GPS verisi değildir.
-- Harita, OpenStreetMap görüntülerini yalnızca takip ekranı açıldığında yükler. İnternet yoksa rota ve araba basit zemin üzerinde görünür.
-- Konsol sürümü hesapları, siparişleri, cüzdanı, envanteri ve kargoları `veri/kayit.dat` dosyasında saklar. Program yeniden açıldığında takip bağlantısı ve kodu çalışır. Bu dosya silinirse örnek veriler yeniden oluşturulur. Görsel sürüm ayrı örnek veriyle başlar ve bellekte çalışır. Deneme parolaları yalnızca bu yerel ödev için basit tutulmuştur.
-- Harita görüntüsü için OpenStreetMap katkıcıları haritada belirtilir. Kullanım koşulları: https://operations.osmfoundation.org/policies/tiles/
-
-Temel kargo sınıflarının görsel diyagramı [UML.png](docs/UML.png) dosyasındadır. Giriş, roller ve ücret hesaplama dahil güncel diyagram [UML.md](docs/UML.md) dosyasındadır.
-
-## Web uygulaması, testler ve CI/CD
-
-JSON API ve tek sayfalık arayüz (`tk.kargo.WebSunucu`, ek bağımlılık yok) şöyle çalıştırılır:
-
-```bash
-mvn -DskipTests package
-java -jar target/tk-kargo.jar          # http://127.0.0.1:8080/
-# veya: javac -encoding UTF-8 -d out src/main/java/tk/kargo/*.java && java -cp out:src/main/resources tk.kargo.WebMain 8080
-```
-
-`HOST` (varsayılan `127.0.0.1`; Docker'da `0.0.0.0`) ve `PORT` ortam değişkenleri adres ve portu belirler. Sağlık ucu: `GET /api/saglik`. Docker: `docker build -t tk-kargo . && docker run --rm -p 8080:8080 tk-kargo`.
-
-Test aşamaları Maven profilleriyle ayrılmıştır: `mvn test` (birim), `mvn verify -Pintegration`, `mvn verify -Pe2e` (Chrome), `mvn verify -Pai-agent` (AI Agent; LLM anahtarı yoksa çevrimdışı çalışır, rapor `target/ai-agent-report.md`). GitHub Actions hattı `Code Commit -> Unit Test -> Integration Test -> E2E Test -> AI Agent Test -> Deploy` sırasıyla çalışır; bir aşama başarısız olursa hat durur ve deploy edilmez. Ayrıntılar: [docs/ci-cd.md](docs/ci-cd.md), [docs/testler/ai-agent.md](docs/testler/ai-agent.md), gereksinim listesi: [docs/gereksinimler.md](docs/gereksinimler.md).
+Aynı depo, Nesneye Yönelik Programlama Laboratuvarı için hazırlanan konsol ve Swing uygulamasını da içerir: [docs/NYP.md](docs/NYP.md). UML diyagramı: [docs/UML.md](docs/UML.md).

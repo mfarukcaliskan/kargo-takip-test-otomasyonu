@@ -156,7 +156,8 @@ public class SenaryoCalistirici {
     private void genelDenetim(Senaryo.Adim adim, HttpResponse<String> yanit, String govde, String kullanici,
                               boolean modelSenaryosu, int no, List<String> ihlaller, List<Bulgu> bulgular) {
         int kod = yanit.statusCode();
-        if (kod >= 500 && adim.beklenenKod() != kod) {
+        // Model 5xx "beklese" de sunucu hatası gerçek hatadır.
+        if (kod >= 500 && (modelSenaryosu || adim.beklenenKod() != kod)) {
             String m = "sunucu hatası " + kod;
             ihlaller.add(m);
             bulgular.add(new Bulgu("SUNUCU_HATASI", no, m + " " + ozet(govde)));
@@ -194,7 +195,7 @@ public class SenaryoCalistirici {
         if (adim.yol().startsWith("/api/") && kod != 204 && !tip.contains("json")) {
             String m = "API yanıtı JSON değil (Content-Type: " + tip + ")";
             ihlaller.add(m);
-            bulgular.add(new Bulgu("BEKLENMEYEN_KOD", no, m));
+            bulgular.add(new Bulgu("JSON_DEGIL", no, m));
         }
     }
 

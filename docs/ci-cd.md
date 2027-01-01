@@ -30,6 +30,10 @@ flowchart LR
 
 Java 21 (Temurin) ve Maven önbelleği (`setup-java` `cache: maven`) her job'da kullanılır. E2E için `ubuntu-latest` imajındaki Google Chrome kullanılır; ayrı kurulum gerekmez.
 
+## Kod kapsamı (JaCoCo)
+
+Her test job'ı `target/jacoco.exec` dosyasını sonrakine `jacoco-exec-N` artifact'i ile aktarır. 4. job dört aşamanın toplam raporunu `jacoco-report` artifact'i olarak yükler ve satır, dal, komut yüzdelerini koşu özetine yazar. Eşik yoktur.
+
 ## Başarısızlıkta durma kuralı
 
 Her job bir öncekine `needs:` ile bağlıdır. Bir aşama başarısız olursa GitHub Actions sonraki job'ları **çalıştırmaz** (atlanır) ve `deploy` hiçbir koşulda başlamaz. Hata şu şekilde raporlanır:
@@ -44,8 +48,8 @@ Pull request'te yalnızca 1-4 koşar; `deploy` job'ı `if: github.event_name == 
 
 1. `mvn -B -DskipTests package` ile `target/tk-kargo.jar` üretilir (derleme doğrulaması).
 2. `Dockerfile` (çok aşamalı: `maven:3-eclipse-temurin-21` ile derleme, `eclipse-temurin:21-jre` ile çalışma) ile imaj derlenir.
-3. İmaj `ghcr.io/<sahip>/<repo>:<commit-sha>` ve `:latest` olarak GitHub Container Registry'ye gönderilir (`GITHUB_TOKEN`, `permissions: packages: write`).
-4. **Dağıtım doğrulaması:** yayınlanan imaj registry'den çekilip çalıştırılır, `GET /api/saglik` yanıtı `{"durum":"UP"}` olana kadar (en çok ~60 sn) beklenir. Gelmezse konteyner logu yazılır ve job başarısız olur.
+3. **Yayından önce doğrulama:** imaj çalıştırılır, `GET /api/saglik` yanıtı `{"durum":"UP"}` olana kadar (en çok ~60 sn) beklenir. Gelmezse konteyner logu yazılır, job başarısız olur ve registry'ye hiçbir şey gönderilmez.
+4. İmaj `ghcr.io/<sahip>/<repo>:<commit-sha>` olarak gönderilir, registry'den çekilip aynı kontrol tekrarlanır; geçerse `:latest` güncellenir (`GITHUB_TOKEN`, `permissions: packages: write`).
 5. `RENDER_DEPLOY_HOOK` secret'ı tanımlıysa Render deploy hook'u `curl` ile tetiklenir (opsiyonel).
 
 Konteyner `HOST=0.0.0.0` ve `PORT=8080` ile çalışır (`WebMain` varsayılanı yerelde `127.0.0.1:8080`). `HEALTHCHECK` aynı sağlık ucunu kullanır.

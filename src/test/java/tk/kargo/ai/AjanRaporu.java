@@ -29,6 +29,8 @@ public class AjanRaporu {
     /** senaryo id -> olası neden yorumu */
     public Map<String, String> olasiNedenler = new LinkedHashMap<>();
     public boolean llmKatiMod;
+    /** Model yapılandırıldığı halde hiçbir denemede cevap alınamadı. */
+    public boolean llmUlasilamadi;
 
     /** LLM kaynaklı senaryolarda yalnızca beklenti uyuşmazlığı varsa (katı mod kapalıyken) uyarı sayılır. */
     public boolean uyariMi(SenaryoSonucu s) {
@@ -69,8 +71,8 @@ public class AjanRaporu {
         return EksikTestAnalizi.kapsanmayanlar(kapsam);
     }
 
-    /** Pipeline'ı durduracak durum: kalan senaryo veya beklenmeyen davranış var mı? */
+    /** Pipeline'ı durduracak durum: modele ulaşılamadı, kalan senaryo veya beklenmeyen davranış var mı? */
     public boolean basarili() {
-        return kalanlar().isEmpty() && beklenmeyenDavranislar().isEmpty() && !sonuclar.isEmpty();
+        return !llmUlasilamadi && kalanlar().isEmpty() && beklenmeyenDavranislar().isEmpty() && !sonuclar.isEmpty();
     }
 }

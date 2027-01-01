@@ -52,7 +52,7 @@ public class TestAjani {
             r.modNotlari.addAll(taban.notlar());
         } else {
             try {
-                SenaryoUretici.Uretim u = llm.uret(gereksinimler);
+                SenaryoUretici.Uretim u = denemeliUret(llm, gereksinimler, r);
                 r.mod = "LLM";
                 r.llmModeli = llm.model();
                 r.modNotlari.addAll(u.notlar());
@@ -72,8 +72,11 @@ public class TestAjani {
                 }
                 r.gecersizLlmCiktilari.addAll(u.gecersiz());
             } catch (Exception e) {
-                r.modNotlari.add("LLM yapılandırıldı (" + llm.tabanUrl() + ") ancak kullanılamadı: " + e.getMessage()
-                    + " — ÇEVRİMDIŞI moda düşüldü.");
+                // Yapılandırılmış modele ulaşılamadı: taban senaryolar rapor için koşar ama aşama kalır.
+                r.llmUlasilamadi = true;
+                r.modNotlari.add("LLM yapılandırıldı (" + llm.tabanUrl() + ") ancak " + DENEME_SAYISI
+                    + " denemede ulaşılamadı: " + e.getMessage()
+                    + " — aşama BAŞARISIZ; taban senaryolar yalnız rapor için çalıştırıldı.");
                 r.modNotlari.addAll(taban.notlar());
                 llm = null;
             }
@@ -135,6 +138,23 @@ public class TestAjani {
         return r;
     }
 
+    private static final int DENEME_SAYISI = 3;
+
+    /** Senaryo isteğini en çok DENEME_SAYISI kez dener; her denemeden sonra bekleme süresi uzar. */
+    private SenaryoUretici.Uretim denemeliUret(LlmIstemcisi llm, List<Gereksinim> gereksinimler, AjanRaporu r)
+            throws Exception {
+        long bekleme = Long.parseLong(ortam.getOrDefault("AI_BEKLEME_MS", "5000"));
+        for (int deneme = 1; ; deneme++) {
+            try {
+                return llm.uret(gereksinimler);
+            } catch (Exception e) {
+                if (deneme == DENEME_SAYISI) throw e;
+                r.modNotlari.add("LLM denemesi " + deneme + " başarısız: " + e.getMessage());
+                Thread.sleep(bekleme * deneme);
+            }
+        }
+    }
+
     /** Bulgu türlerine ve durum kodlarına göre kural tabanlı olası neden değerlendirmesi. */
     static String kuralTabanliNeden(SenaryoSonucu s) {
         Set<String> nedenler = new java.util.LinkedHashSet<>();
@@ -146,6 +166,7 @@ public class TestAjani {
                     + "yanıt alanları (kargoOzeti/hesapOzeti) gözden geçirilmeli.");
                 case "YIGIN_IZI" -> nedenler.add("Hata gövdesi iç ayrıntı (sınıf/istisna adı) taşıyor; hata mesajları "
                     + "istisna.getMessage() yerine sabit metin olmalı.");
+                case "JSON_DEGIL" -> nedenler.add("API JSON yerine başka içerik döndürdü: yanıt yazan kodu inceleyin.");
                 case "ISTEK_HATASI" -> nedenler.add("İstek yapılamadı: sunucu kapanmış, zaman aşımı veya oturum açılamadı; "
                     + "hazır hesap parolaları değişmiş olabilir.");
                 case "BEKLENMEYEN_KOD" -> nedenler.add(kodNedeni(b.ayrinti()));
