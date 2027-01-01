@@ -33,7 +33,8 @@ public class LlmIstemcisi implements SenaryoUretici {
          "adimlar":[{"yontem":"GET|POST|DELETE","yol":"/api/...","govde":{"alan":"deger"},
                      "beklenenKod":200,"beklenenAlanlar":{"/bakiye":"beklenen deger"}}]}
         Kurallar: yol goreli olmali. govde duz form alanlaridir. beklenenAlanlar anahtarlari cevabin kokunden baslayan JSON isaretcisidir \
-        (ornek /bakiye; basina /json ekleme); deger "*" (var), "!" (yok), "~parca" (icerir) veya tam deger olabilir. Yola {degisken} yazma. Sepet ve siparis icin oturum "taha" olmali. \
+        ve HER ZAMAN nesnedir, dizi degil (DOGRU: {"/bakiye":"2500","/hata":"*"}; YANLIS: ["/bakiye"] ve {"/json/bakiye":"2500"}; "json" diye bir alan yoktur). \
+        Yalnizca API ozetindeki alan adlarini ve durum kodlarini kullan. Giris icin giris adimi yazma, "oturum" alanini kullan. deger "*" (var), "!" (yok), "~parca" (icerir) veya tam deger olabilir. Yola {degisken} yazma. Sepet ve siparis icin oturum "taha" olmali. \
         Her senaryo bagimsiz taze bir sunucuda calisir. En fazla 12 senaryo, senaryo basina en fazla 6 adim uret. \
         Sinir degerlere, yetkisiz erisime ve gecersiz girdiye odaklan.""";
 
@@ -44,6 +45,12 @@ public class LlmIstemcisi implements SenaryoUretici {
         GET /api/gorevli/siparisler; POST /api/gorevli/siparisler/{S-NNN}/kabul|red; GET /api/gorevli/kargolar; \
         POST /api/gorevli/kargolar/{TK-NNNN}/ilerlet(teslimKodu,teslimAlan)|basarisiz(neden); \
         POST /api/yonetici/bakiye(kullaniciAdi,tutar). Hata yanitlari {"hata":"..."}. \
+        Durum kodlari: 200 basari; 201 yalniz sepete ekleme ve siparis; 400 gecersiz girdi (hatali parola dahil); 401 giris yok; \
+        403 yetki yok; 404 bulunamadi; 405 yontem desteklenmiyor; 409 durum cakismasi. \
+        Cevap alanlari: saglik {durum:"UP",uygulama}; urunler [{id,ad,aciklama,fiyat,agirlikKg}]; ben {kullaniciAdi,ad,rol,bakiye}; \
+        sepet {kalemler:[{urunId,ad,adet,tutar}],urunTutari,agirlikKg,kargoUcreti,genelToplam}; \
+        siparis {numara,urunTutari,kargoUcreti,genelToplam,durum,takipNumarasi,musteri}; cuzdan {bakiye,hareketler}; \
+        takip {takipNumarasi,durum,gonderici,alici,aliciTelefon,aliciAdres,hareketler}. \
         Hesaplar: admin(YONETICI), faruk(GOREVLI), taha(MUSTERI, 2500 TL). Urunler: 1 Kulaklik 799 TL 0.4kg, \
         2 Sirt Cantasi 649 TL 0.8kg, 3 Termos 399 TL 0.6kg. Hazir kargolar TK-1001 (Taha, teslim kodu 1234), TK-1002.""";
 

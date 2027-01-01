@@ -120,6 +120,11 @@ public final class SenaryoAyristirici {
             }
         }
         Map<String, String> yakala = haritaDogrula(a.get("yakala"), on + "yakala", hata);
+        for (String isaretci : yakala.values()) {
+            if (!isaretci.startsWith("/")) {
+                hata.add(on + "yakala değeri '/' ile başlamalı: " + kisalt(isaretci));
+            }
+        }
         List<String> yasakli = new ArrayList<>();
         JsonNode y = a.get("yasakliMetinler");
         if (y != null && !y.isNull()) {

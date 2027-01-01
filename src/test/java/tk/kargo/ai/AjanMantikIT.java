@@ -446,6 +446,32 @@ class AjanMantikIT {
     }
 
     @Test
+    void basindaEgikCizgiOlmayanYakalaYoluGecersizSayilir() {
+        String json = """
+            [{"id":"LLM-01","baslik":"yakala","gereksinim":"FR-21","adimlar":[
+              {"yontem":"GET","yol":"/api/saglik","beklenenKod":200,"yakala":{"d":"durum"}}]}]""";
+
+        SenaryoAyristirici.Sonuc sonuc = SenaryoAyristirici.ayristir(json, "llm", null);
+
+        assertThat(sonuc.gecerli()).isEmpty();
+        assertThat(sonuc.gecersiz()).singleElement().asString().contains("yakala");
+    }
+
+    @Test
+    void yakalananBoslukluDegerYolaKodlanarakKonurVeDegismez() throws Exception {
+        List<Yakalanan> kayit = new CopyOnWriteArrayList<>();
+        String taban = sahteSunucu(kayit, y -> new Object[]{200, "{\"ad\":\"Sırt Çantası\"}"});
+        Senaryo s = new Senaryo("T-3", "bosluk", "FR-17", "anonim", List.of(
+            new Senaryo.Adim("GET", "/api/kod", null, 200, null, Map.of("ad", "/ad"), null, ""),
+            new Senaryo.Adim("GET", "/api/x/{ad}", null, 200, null, null, null, "")), "llm");
+
+        SenaryoSonucu sonuc = new SenaryoCalistirici().calistir(s, taban);
+
+        assertThat(sonuc.bulgular()).isEmpty();
+        assertThat(kayit).extracting(Yakalanan::yol).containsExactly("/api/kod", "/api/x/Sırt Çantası");
+    }
+
+    @Test
     void alanKarsilastirmaOperatorleri() {
         assertThat(SenaryoCalistirici.karsilastir("/a", "*", true, "x")).isNull();
         assertThat(SenaryoCalistirici.karsilastir("/a", "*", false, null)).isNotNull();

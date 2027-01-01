@@ -61,7 +61,7 @@ public class SenaryoCalistirici {
             no++;
             String kullanici = adim.oturum() == null || adim.oturum().isBlank() ? senaryo.oturum() : adim.oturum();
             List<String> ihlaller = new ArrayList<>();
-            String yol = yerineKoy(adim.yol(), degiskenler);
+            String yol = yolaYerlestir(adim.yol(), degiskenler);
             if (yol.contains("{")) {
                 // Önceki adımda yakalanmayan değişken: senaryonun beklentisi tutmadı, istek gönderilmez.
                 String m = "yoldaki değişken doldurulamadı: " + yol;
@@ -261,6 +261,13 @@ public class SenaryoCalistirici {
             s = s.replace("{" + e.getKey() + "}", e.getValue());
         }
         return s;
+    }
+
+    /** Yola konan değer URL kodlanır (boşluk "%20"); sunucu çözünce aynı değeri alır. */
+    private static String yolaYerlestir(String yol, Map<String, String> degiskenler) {
+        Map<String, String> kodlu = new HashMap<>();
+        degiskenler.forEach((ad, deger) -> kodlu.put(ad, kodla(deger).replace("+", "%20")));
+        return yerineKoy(yol, kodlu);
     }
 
     private static String kodla(String s) {
