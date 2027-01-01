@@ -1,5 +1,9 @@
 # TK Mağaza ve Kargo Takip: test otomasyonu ve CI/CD
 
+## Katkı
+
+Kargo takip uygulaması NYP dersinde Taha Karaca ile birlikte geliştirildi. Bu depodaki YDG çalışması (birim, entegrasyon, E2E ve AI Agent testleri, CI/CD hattı, JaCoCo, deploy) bana aittir; yalnız ilk ortak sürümden gelen 9 birim test metodu Taha Karaca'nın commit'indendir.
+
 Yazılım Doğrulama ve Geçerleme dersi projesi. Java 21 ile yazılmış bir mağaza ve kargo takip web uygulaması, dört test aşaması ve GitHub Actions üzerinde çalışan bir CI/CD hattı içerir.
 
 Uygulamada müşteri alışveriş yapıp kargosunu izler, görevli siparişi onaylayıp kargo durumunu günceller, yönetici bakiye yükler (yalnız API ile, `POST /api/yonetici/bakiye`; web arayüzünde ekranı yoktur). Web katmanı JDK'nın kendi HTTP sunucusunu kullanır (`WebSunucu`); ana kodda dış kütüphane yoktur.
