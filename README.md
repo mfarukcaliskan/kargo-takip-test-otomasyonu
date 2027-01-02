@@ -41,7 +41,7 @@ Rapor: `target/ai-agent-report.md` (CI'da koşu özetinde ve `ai-agent-report` a
 
 ### Sınırları
 
-- Model yanlış beklenti yazabilir. Bu yüzden yalnız beklentisi (durum kodu ya da alan değeri) tutmayan model senaryosu hattı durdurmaz, **UYARI** olur. Bunun bedeli: model senaryosunun yakaladığı bir iş kuralı hatası da UYARI görünür. 5xx, yığın izi, veri sızıntısı, JSON olmayan API cevabı ve yapılamayan istek her zaman durdurur; kural tabanlı senaryolarda her tutarsızlık durdurur.
+- Model yanlış beklenti yazabilir. Bu yüzden yalnız beklentisi (durum kodu ya da alan değeri) tutmayan model senaryosu hattı durdurmaz, **UYARI** olur. Bunun bedeli: model senaryosunun yakaladığı bir iş kuralı hatası da UYARI görünür. Model korumalı bir uçta 401/403 beklerken 2xx gelirse olası yetki açığı sayılır ve hat durur; 401 ile 403 karışıklığı ve herkese açık uçtaki 401/403 beklentisi UYARI kalır. Korumalı uç listesi WebSunucu kaynağından okunur; bir uçtan yetki kontrolü silinirse liste onu korumasız sayar. Bu durumu entegrasyon testlerindeki yetki testleri yakalar. 5xx, yığın izi, veri sızıntısı, JSON olmayan API cevabı ve yapılamayan istek her zaman durdurur; kural tabanlı senaryolarda her tutarsızlık durdurur.
 - Modelin yazdığı "olası neden" doğrulanmış bir teşhis değildir; yanlış çıkabilir.
 - Eksik test analizi sezgiseldir: test adlarında gereksinim kimliği ve anahtar kelime arar, uç noktada yalnız çağrının varlığına bakar. Testin doğru şeyi sınadığını ölçmez.
 - Model senaryoları koşudan koşuya değişebilir.

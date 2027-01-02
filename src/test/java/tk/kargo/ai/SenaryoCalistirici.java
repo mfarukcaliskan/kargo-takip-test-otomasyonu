@@ -29,7 +29,7 @@ public class SenaryoCalistirici {
     private static final Pattern TAM_TELEFON = Pattern.compile("(?<!\\d)(?:\\+90)?05\\d{9}(?!\\d)");
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    /** Tespit edilen beklenmeyen davranış. tur: SUNUCU_HATASI, BEKLENMEYEN_KOD, SIZINTI, YIGIN_IZI, ISTEK_HATASI... */
+    /** Tespit edilen beklenmeyen davranış. tur: SUNUCU_HATASI, BEKLENMEYEN_KOD, SIZINTI, YIGIN_IZI, YETKI_ACIGI, ISTEK_HATASI... */
     public record Bulgu(String tur, int adimNo, String ayrinti) {}
 
     public record AdimSonucu(int no, String yontem, String yol, int beklenenKod, int gercekKod,
@@ -49,6 +49,12 @@ public class SenaryoCalistirici {
 
     private final HttpClient istemci = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(5)).followRedirects(HttpClient.Redirect.NEVER).build();
+
+    private final YetkiHaritasi yetki;
+
+    SenaryoCalistirici(YetkiHaritasi yetki) {
+        this.yetki = yetki;
+    }
 
     public SenaryoSonucu calistir(Senaryo senaryo, String tabanUrl) {
         List<AdimSonucu> sonuclar = new ArrayList<>();
@@ -89,7 +95,14 @@ public class SenaryoCalistirici {
                 if (yanit.statusCode() != adim.beklenenKod()) {
                     String m = "beklenen kod " + adim.beklenenKod() + ", gelen " + yanit.statusCode();
                     ihlaller.add(m);
-                    if (yanit.statusCode() < 500) bulgular.add(new Bulgu("BEKLENMEYEN_KOD", no, m));
+                    if (yanit.statusCode() < 500) {
+                        // Korumalı uçta ret beklenirken başarı gelmesi olası yetki açığıdır; uyarıya indirilmez.
+                        // Herkese açık uçta aynı beklenti modelin hatasıdır.
+                        boolean retBekleniyordu = adim.beklenenKod() == 401 || adim.beklenenKod() == 403;
+                        String tur = retBekleniyordu && yanit.statusCode() / 100 == 2 && yetki.korumali(adim.yontem(), yol)
+                            ? "YETKI_ACIGI" : "BEKLENMEYEN_KOD";
+                        bulgular.add(new Bulgu(tur, no, m));
+                    }
                 }
                 JsonNode kok = jsonOku(govde);
                 alanlariDenetle(adim, yanit, kok, govde, no, ihlaller, bulgular);

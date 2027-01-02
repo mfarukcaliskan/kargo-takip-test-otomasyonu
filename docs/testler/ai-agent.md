@@ -30,7 +30,7 @@ Kod: `src/test/java/tk/kargo/ai/` (paket `tk.kargo.ai`). Giriş testi `AiAgentIT
 | `AI_REASONING_EFFORT` | `gpt-oss` için `low`, diğerlerinde yok | Düşünen yerel modellerde (ör. `qwen3.5:4b`) `none` verin |
 | `AI_LLM_SIKI` | `false` | `true` ise LLM senaryolarındaki beklenti uyuşmazlığı da hata sayılır |
 
-Varsayılan (katı olmayan) modda, LLM kaynaklı bir senaryo yalnızca **beklenti uyuşmazlığıyla** (yanlış durum kodu/alan) kalırsa `UYARI` sayılır; çünkü model beklentiyi yanlış tahmin etmiş olabilir. 5xx (model beklese bile), sızıntı, yığın izi, JSON olmayan API cevabı ve yapılamayan istek her zaman hatadır ve pipeline'ı durdurur. Çevrimdışı taban senaryolar her zaman katıdır.
+Varsayılan (katı olmayan) modda, LLM kaynaklı bir senaryo yalnızca **beklenti uyuşmazlığıyla** (yanlış durum kodu/alan) kalırsa `UYARI` sayılır; çünkü model beklentiyi yanlış tahmin etmiş olabilir. İstisna: model **korumalı bir uçta 401/403 beklerken 2xx** gelirse olası yetki açığıdır (`YETKI_ACIGI`) ve pipeline durur; 401 yerine 403 (ya da tersi) gelmesi ve herkese açık uçtaki 401/403 beklentisi UYARI kalır. Korumalı uç listesi `WebSunucu` kaynağından okunur (`YetkiHaritasi`). 5xx (model beklese bile), sızıntı, yığın izi, JSON olmayan API cevabı ve yapılamayan istek her zaman hatadır ve pipeline'ı durdurur. Çevrimdışı taban senaryolar her zaman katıdır.
 
 Senaryo isteği JSON modunda (`response_format`) ve 4096 cevap sınırıyla gider; cevabın `finish_reason` değeri rapora yazılır.
 

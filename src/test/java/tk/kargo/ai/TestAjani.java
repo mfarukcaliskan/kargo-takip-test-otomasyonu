@@ -60,7 +60,7 @@ public class TestAjani {
                     + taban.senaryolar().size() + ").");
                 if (!r.llmKatiMod) {
                     r.modNotlari.add("LLM kaynaklı bir senaryo yalnızca beklenti uyuşmazlığıyla kalırsa UYARI sayılır "
-                        + "(model hatalı beklenti üretmiş olabilir); 5xx/sızıntı/yığın izi her zaman başarısızlıktır. "
+                        + "(model hatalı beklenti üretmiş olabilir); korumalı uçta 401/403 beklerken 2xx (olası yetki açığı), 5xx/sızıntı/yığın izi her zaman başarısızlıktır. "
                         + "Katı mod için AI_LLM_SIKI=true.");
                 }
                 Set<String> idler = senaryolar.stream().map(Senaryo::id).collect(Collectors.toCollection(HashSet::new));
@@ -84,7 +84,7 @@ public class TestAjani {
         r.senaryolar = senaryolar;
 
         // 2) Senaryoları taze uygulama örneğinde çalıştır
-        SenaryoCalistirici calistirici = new SenaryoCalistirici();
+        SenaryoCalistirici calistirici = new SenaryoCalistirici(YetkiHaritasi.oku(proje));
         for (Senaryo s : senaryolar) {
             WebSunucu sunucu = sunucuFabrikasi.get();
             try {
@@ -169,6 +169,8 @@ public class TestAjani {
                 case "JSON_DEGIL" -> nedenler.add("API JSON yerine başka içerik döndürdü: yanıt yazan kodu inceleyin.");
                 case "ISTEK_HATASI" -> nedenler.add("İstek yapılamadı: sunucu kapanmış, zaman aşımı veya oturum açılamadı; "
                     + "hazır hesap parolaları değişmiş olabilir.");
+                case "YETKI_ACIGI" -> nedenler.add("Olası yetki açığı: reddedilmesi beklenen istek kabul edildi; "
+                    + "oturum/rol kontrolünü inceleyin. " + b.ayrinti());
                 case "BEKLENMEYEN_KOD" -> nedenler.add(kodNedeni(b.ayrinti()));
                 default -> nedenler.add("Yanıt alanı beklentiyle uyuşmuyor: iş kuralı (ücret, bakiye, durum geçişi) "
                     + "değişmiş veya gereksinim/senaryo güncel değil. " + b.ayrinti());

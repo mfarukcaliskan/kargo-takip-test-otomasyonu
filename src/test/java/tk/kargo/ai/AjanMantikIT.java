@@ -1,6 +1,7 @@
 package tk.kargo.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -295,12 +296,17 @@ class AjanMantikIT {
     }
 
     private AjanRaporu modelSenaryosuSonucu(int sunucuKodu, String govde, int beklenenKod, String... tur) throws Exception {
+        return modelSenaryosuSonucu("/api/saglik", sunucuKodu, govde, beklenenKod, tur);
+    }
+
+    private AjanRaporu modelSenaryosuSonucu(String yol, int sunucuKodu, String govde, int beklenenKod, String... tur)
+            throws Exception {
         String taban = sahteSunucu(new CopyOnWriteArrayList<>(), y -> tur.length == 0
             ? new Object[]{sunucuKodu, govde} : new Object[]{sunucuKodu, govde, tur[0]});
         Senaryo s = new Senaryo("LLM-50", "b", "FR-21", "anonim",
-            List.of(adim("GET", "/api/saglik", beklenenKod)), "llm");
+            List.of(adim("GET", yol, beklenenKod)), "llm");
         AjanRaporu r = new AjanRaporu();
-        r.sonuclar.add(new SenaryoCalistirici().calistir(s, taban));
+        r.sonuclar.add(new SenaryoCalistirici(YetkiHaritasi.oku(PROJE)).calistir(s, taban));
         return r;
     }
 
@@ -329,12 +335,58 @@ class AjanMantikIT {
         Senaryo s = new Senaryo("LLM-51", "b", "FR-21", "anonim",
             List.of(adim("GET", "/api/a", 404), adim("GET", "/api/b", 200)), "llm");
         AjanRaporu r = new AjanRaporu();
-        r.sonuclar.add(new SenaryoCalistirici().calistir(s, taban));
+        r.sonuclar.add(new SenaryoCalistirici(YetkiHaritasi.oku(PROJE)).calistir(s, taban));
 
         assertThat(r.sonuclar.get(0).bulgular()).extracting(SenaryoCalistirici.Bulgu::tur)
             .contains("SUNUCU_HATASI", "BEKLENMEYEN_KOD");
         assertThat(r.uyarilar()).isEmpty();
         assertThat(r.basarili()).isFalse();
+    }
+
+    @Test
+    void modelRetBeklerkenBasariGelirseYetkiAcigiKirmizidir() throws Exception {
+        for (int beklenen : new int[]{401, 403}) {
+            AjanRaporu r = modelSenaryosuSonucu("/api/ben", 200, "{}", beklenen);
+            assertThat(r.uyarilar()).isEmpty();
+            assertThat(r.basarili()).isFalse();
+            assertThat(TestAjani.kuralTabanliNeden(r.sonuclar.get(0))).contains("yetki açığı");
+        }
+    }
+
+    @Test
+    void korumaliUcListesiWebSunucuKaynagindanOkunur() throws Exception {
+        YetkiHaritasi y = YetkiHaritasi.oku(PROJE);
+        for (String[] u : new String[][]{{"GET", "/api/ben"}, {"DELETE", "/api/sepet/1"}, {"POST", "/api/siparis"},
+                {"POST", "/api/gorevli/kargolar/TK-1001/ilerlet"}, {"POST", "/api/yonetici/bakiye"}}) {
+            assertThat(y.korumali(u[0], u[1])).as(u[0] + " " + u[1]).isTrue();
+        }
+        for (String[] u : new String[][]{{"GET", "/api/saglik"}, {"GET", "/api/urunler?ara=x"}, {"POST", "/api/giris"},
+                {"POST", "/api/cikis"}, {"GET", "/api/takip/TK-1001?kod=1"}}) {
+            assertThat(y.korumali(u[0], u[1])).as(u[0] + " " + u[1]).isFalse();
+        }
+    }
+
+    @Test
+    void korumaliUcBulunamazsaKuralSessizceKapanmazHataVerir() {
+        assertThatThrownBy(() -> YetkiHaritasi.kaynaktan("class Bos {}")).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void herkeseAcikUctaRetBeklentisiUyariKalir() throws Exception {
+        for (int beklenen : new int[]{401, 403}) {
+            AjanRaporu r = modelSenaryosuSonucu("/api/saglik", 200, "{}", beklenen);
+            assertThat(r.uyarilar()).hasSize(1);
+            assertThat(r.basarili()).isTrue();
+        }
+    }
+
+    @Test
+    void retKoduKarisikligiUyariKalir() throws Exception {
+        for (int[] k : new int[][]{{401, 403}, {403, 401}}) {
+            AjanRaporu r = modelSenaryosuSonucu(k[1], "{\"hata\":\"x\"}", k[0]);
+            assertThat(r.uyarilar()).hasSize(1);
+            assertThat(r.basarili()).isTrue();
+        }
     }
 
     @Test
@@ -408,7 +460,7 @@ class AjanMantikIT {
         Senaryo s = new Senaryo("LLM-09", "b", "FR-13", "anonim",
             List.of(adim("POST", "/api/gorevli/siparisler/{S-001}/kabul", 200)), "llm");
 
-        SenaryoSonucu sonuc = new SenaryoCalistirici().calistir(s, taban);
+        SenaryoSonucu sonuc = new SenaryoCalistirici(YetkiHaritasi.oku(PROJE)).calistir(s, taban);
 
         assertThat(sonuc.gecti()).isFalse();
         assertThat(sonuc.bulgular()).extracting(SenaryoCalistirici.Bulgu::tur).containsExactly("BEKLENTI");
@@ -421,9 +473,9 @@ class AjanMantikIT {
         List<Senaryo.Adim> adimlar = List.of(new Senaryo.Adim("GET", "/api/x", null, 200, null, null,
             List.of("Kulaklik"), ""));
 
-        SenaryoSonucu model = new SenaryoCalistirici().calistir(
+        SenaryoSonucu model = new SenaryoCalistirici(YetkiHaritasi.oku(PROJE)).calistir(
             new Senaryo("LLM-1", "b", "FR-07", "anonim", adimlar, "llm"), taban);
-        SenaryoSonucu kural = new SenaryoCalistirici().calistir(
+        SenaryoSonucu kural = new SenaryoCalistirici(YetkiHaritasi.oku(PROJE)).calistir(
             new Senaryo("K-1", "b", "FR-07", "anonim", adimlar, "cevrimdisi"), taban);
 
         assertThat(model.bulgular()).extracting(SenaryoCalistirici.Bulgu::tur).containsExactly("BEKLENTI");
@@ -491,7 +543,7 @@ class AjanMantikIT {
             adim("GET", "/api/patlayan", 400), adim("GET", "/api/sizdiran", 200),
             adim("GET", "/api/html", 200), adim("GET", "/api/normal", 404)), "cevrimdisi");
 
-        SenaryoSonucu sonuc = new SenaryoCalistirici().calistir(s, taban);
+        SenaryoSonucu sonuc = new SenaryoCalistirici(YetkiHaritasi.oku(PROJE)).calistir(s, taban);
 
         assertThat(sonuc.gecti()).isFalse();
         assertThat(sonuc.bulgular()).extracting(SenaryoCalistirici.Bulgu::tur)
@@ -509,7 +561,7 @@ class AjanMantikIT {
             new Senaryo.Adim("GET", "/api/kod", null, 200, null, Map.of("k", "/kod"), null, ""),
             new Senaryo.Adim("GET", "/api/x/{k}", null, 200, Map.of("/gelen", "/api/x/123456",
                 "@Content-Type", "~json", "/yok", "!"), null, null, "")), "cevrimdisi");
-        assertThat(new SenaryoCalistirici().calistir(s, taban).gecti()).isTrue();
+        assertThat(new SenaryoCalistirici(YetkiHaritasi.oku(PROJE)).calistir(s, taban).gecti()).isTrue();
     }
 
     @Test
@@ -532,7 +584,7 @@ class AjanMantikIT {
             new Senaryo.Adim("GET", "/api/kod", null, 200, null, Map.of("ad", "/ad"), null, ""),
             new Senaryo.Adim("GET", "/api/x/{ad}", null, 200, null, null, null, "")), "llm");
 
-        SenaryoSonucu sonuc = new SenaryoCalistirici().calistir(s, taban);
+        SenaryoSonucu sonuc = new SenaryoCalistirici(YetkiHaritasi.oku(PROJE)).calistir(s, taban);
 
         assertThat(sonuc.bulgular()).isEmpty();
         assertThat(kayit).extracting(Yakalanan::yol).containsExactly("/api/kod", "/api/x/Sırt Çantası");

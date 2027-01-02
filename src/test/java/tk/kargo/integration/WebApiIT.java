@@ -131,6 +131,7 @@ class WebApiIT {
         }
         assertThat(i.post("/api/siparis", "adres", Ortam.ADRES).kod).isEqualTo(401);
         assertThat(i.post("/api/sepet", "urunId", "1").kod).isEqualTo(401);
+        assertThat(i.delete("/api/sepet/1").kod).isEqualTo(401);
         assertThat(i.post("/api/yonetici/bakiye", "kullaniciAdi", "taha", "tutar", "10").kod).isEqualTo(401);
         assertThat(i.cerezle("/api/ben", "TKOTURUM=sahte123").kod).isEqualTo(401);
     }
@@ -182,6 +183,7 @@ class WebApiIT {
         for (Istemci i : new Istemci[] {ortam.gorevli(), ortam.admin()}) {
             assertThat(i.get("/api/sepet").kod).isEqualTo(403);
             assertThat(i.post("/api/sepet", "urunId", "1").kod).isEqualTo(403);
+            assertThat(i.delete("/api/sepet/1").kod).isEqualTo(403);
             assertThat(i.post("/api/siparis", "adres", Ortam.ADRES).kod).isEqualTo(403);
             assertThat(i.get("/api/siparisler").kod).isEqualTo(403);
             assertThat(i.get("/api/kargolarim").kod).isEqualTo(403);
