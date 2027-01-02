@@ -356,7 +356,7 @@ class AjanMantikIT {
     @Test
     void korumaliUcListesiWebSunucuKaynagindanOkunur() throws Exception {
         YetkiHaritasi y = YetkiHaritasi.oku(PROJE);
-        for (String[] u : new String[][]{{"GET", "/api/ben"}, {"DELETE", "/api/sepet/1"}, {"POST", "/api/siparis"},
+        for (String[] u : new String[][]{{"GET", "/api/ben"}, {"GET", "/api/ben?x=1"}, {"DELETE", "/api/sepet/1"}, {"POST", "/api/siparis"},
                 {"POST", "/api/gorevli/kargolar/TK-1001/ilerlet"}, {"POST", "/api/yonetici/bakiye"}}) {
             assertThat(y.korumali(u[0], u[1])).as(u[0] + " " + u[1]).isTrue();
         }
@@ -383,7 +383,7 @@ class AjanMantikIT {
     @Test
     void retKoduKarisikligiUyariKalir() throws Exception {
         for (int[] k : new int[][]{{401, 403}, {403, 401}}) {
-            AjanRaporu r = modelSenaryosuSonucu(k[1], "{\"hata\":\"x\"}", k[0]);
+            AjanRaporu r = modelSenaryosuSonucu("/api/ben", k[1], "{\"hata\":\"x\"}", k[0]);
             assertThat(r.uyarilar()).hasSize(1);
             assertThat(r.basarili()).isTrue();
         }

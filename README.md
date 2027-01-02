@@ -25,7 +25,7 @@ Deploy yalnız `main` dalında çalışır: Docker imajı derlenir, `/api/saglik
 | Birim | `mvn test` | Ücret, sepet, cüzdan, kargo durum geçişleri, maskeleme, hesap (JUnit 5, Mockito, AssertJ, Excel kaynaklı parametreli testler) | 732 |
 | Entegrasyon | `mvn verify -Pintegration` | Gerçek HTTP sunucusu üzerinden API ve sipariş akışı, eş zamanlılık, konsol ile servisler, dosyaya kaydetme ve geri yükleme | 70 |
 | E2E | `mvn verify -Pe2e` | Selenium ve Chrome ile giriş, mağaza, girişsiz takip, görevli ekranı, yetki, uçtan uca iş akışı | 41 |
-| AI Agent | `mvn verify -Pai-agent` | Ajanın senaryo koşusu ve ajanın kendi mantık testleri | 37 |
+| AI Agent | `mvn verify -Pai-agent` | Ajanın senaryo koşusu ve ajanın kendi mantık testleri | 42 |
 
 ## AI Agent ne yapıyor
 
